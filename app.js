@@ -61,7 +61,17 @@
     const err = document.getElementById('err');
     if (!window.FEED_URL || /PASTE_/.test(window.FEED_URL)) { err.hidden = false; err.textContent = 'Feed URL not set: add the Apps Script /exec URL in config.js.'; document.getElementById('updated').textContent = ''; return; }
     try {
-      render(await jsonp(window.FEED_URL));
+      let data;
+      try {
+        const res = await fetch(window.FEED_URL, {cache: 'no-store', redirect: 'follow'});
+        if (!res.ok) throw new Error(`Feed returned ${res.status}`);
+        data = await res.json();
+      } catch (first) {
+        console.warn('fetch failed, trying JSONP', first);
+        data = await jsonp(window.FEED_URL);
+      }
+      if (!data || !data.current) throw new Error('the feed answered but had no numbers. Run testFeed in Apps Script to see the error.');
+      render(data);
       err.hidden = true;
     } catch (e) {
       err.hidden = false; err.textContent = `Couldn't load numbers: ${e.message}`;
