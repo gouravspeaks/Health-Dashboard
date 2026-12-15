@@ -1,13 +1,14 @@
 (() => {
+  if (window.Chart) { Chart.defaults.font.family = 'Poppins, sans-serif'; Chart.defaults.color = '#6F727C'; }
   const lakh = (v) => (v == null ? '—' : `₹${(v / 1e5).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})} L`);
   const int = (v) => (v == null ? '—' : Math.round(v).toLocaleString('en-IN'));
   const pct = (v) => (v == null ? '—' : `${(v * 100).toFixed(1)}%`);
   const fmt = {lakh, pct};
 
   const charts = [
-    ['fp_nop', 'F+P NOP', int, '#3B5BDB'], ['fp_premium', 'F+P premium (₹ L)', lakh, '#3B5BDB'], ['fp_active_partners', 'F+P active partners', int, '#3B5BDB'],
-    ['overall_nop', 'Overall NOP', int, '#1F2A44'], ['overall_premium', 'Overall premium (₹ L)', lakh, '#1F2A44'], ['overall_active_partners', 'Overall active partners', int, '#1F2A44'],
-    ['fp_new_partners', 'New partners active (F+P)', int, '#FD7E14'], ['fp_return_partners', 'Return partners active (F+P)', int, '#7048E8'],
+    ['fp_nop', 'F+P NOP', int, '#F34653'], ['fp_premium', 'F+P premium (₹ L)', lakh, '#F34653'], ['fp_active_partners', 'F+P active partners', int, '#F34653'],
+    ['overall_nop', 'Overall NOP', int, '#333846'], ['overall_premium', 'Overall premium (₹ L)', lakh, '#333846'], ['overall_active_partners', 'Overall active partners', int, '#333846'],
+    ['fp_new_partners', 'New partners active (F+P)', int, '#007FFF'], ['fp_return_partners', 'Return partners active (F+P)', int, '#003D7B'],
   ];
 
   function render(d) {
@@ -21,6 +22,7 @@
     const host = document.getElementById('charts');
     host.replaceChildren();
     const rows = d.monthly || [];
+    if (!window.Chart) { host.textContent = 'Charts could not load (Chart.js blocked).'; return; }
     charts.forEach(([k, title, f, color]) => {
       const box = document.createElement('div'); box.className = 'chart';
       const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
@@ -33,9 +35,9 @@
         options: {
           responsive: true, maintainAspectRatio: false, layout: {padding: {top: 20}},
           plugins: {legend: {display: false}, tooltip: {callbacks: {label: (ctx) => (ctx.raw == null ? 'Not available' : isLakh ? lakh(ctx.raw * 1e5) : int(ctx.raw))}}},
-          scales: {y: {beginAtZero: true, grid: {color: '#EEF1F6'}, ticks: {callback: (v) => (isLakh ? v.toLocaleString('en-IN') : int(v))}}, x: {grid: {display: false}}},
+          scales: {y: {beginAtZero: true, grid: {color: '#ECEDF0'}, ticks: {callback: (v) => (isLakh ? v.toLocaleString('en-IN') : int(v))}}, x: {grid: {display: false}}},
           animation: {onComplete: function () {
-            const ch = this, ctx = ch.ctx; ctx.save(); ctx.font = '600 11px Inter, sans-serif'; ctx.fillStyle = '#1F2A44'; ctx.textAlign = 'center';
+            const ch = this, ctx = ch.ctx; ctx.save(); ctx.font = '600 11px Poppins, sans-serif'; ctx.fillStyle = '#333846'; ctx.textAlign = 'center';
             ch.getDatasetMeta(0).data.forEach((bar, i) => { const v = ch.data.datasets[0].data[i]; ctx.fillText(v == null ? 'n/a' : isLakh ? v.toLocaleString('en-IN', {maximumFractionDigits: 0}) + ' L' : int(v), bar.x, (v == null ? bar.base : bar.y) - 6); });
             ctx.restore();
           }},
