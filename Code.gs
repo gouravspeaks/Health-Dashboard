@@ -11,12 +11,18 @@ const SRC = {
 };
 const CACHE_SECONDS = 300;
 
-function doGet() {
+function doGet(e) {
   const cache = CacheService.getScriptCache();
   let body = cache.get('feed');
   if (!body) {
     body = JSON.stringify(buildFeed_());
-    try { cache.put('feed', body, CACHE_SECONDS); } catch (e) {}
+    try { cache.put('feed', body, CACHE_SECONDS); } catch (err) {}
+  }
+  // JSONP: the website loads this as a <script>, which works across domains
+  // (and with "Anyone within insurancedekho.com" for signed-in viewers).
+  const cb = e && e.parameter && e.parameter.callback;
+  if (cb && /^[A-Za-z_$][\w$]*$/.test(cb)) {
+    return ContentService.createTextOutput(cb + '(' + body + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }

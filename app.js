@@ -44,16 +44,28 @@
     });
   }
 
+  function jsonp(url) {
+    return new Promise((resolve, reject) => {
+      const name = `hdFeed_${Date.now()}`;
+      const sc = document.createElement('script');
+      const done = () => { delete window[name]; sc.remove(); clearTimeout(t); };
+      const t = setTimeout(() => { done(); reject(new Error('the feed did not answer. In Apps Script, set Who has access to Anyone and deploy a new version, or sign in to your insurancedekho.com Google account in this browser.')); }, 30000);
+      window[name] = (data) => { done(); resolve(data); };
+      sc.onerror = () => { done(); reject(new Error('the feed could not be reached. Check the Apps Script deployment (Anyone access, latest version with the updated Code.gs).')); };
+      sc.src = `${url}${url.includes('?') ? '&' : '?'}callback=${name}&t=${Date.now()}`;
+      document.head.appendChild(sc);
+    });
+  }
+
   async function load() {
     const err = document.getElementById('err');
     if (!window.FEED_URL || /PASTE_/.test(window.FEED_URL)) { err.hidden = false; err.textContent = 'Feed URL not set: add the Apps Script /exec URL in config.js.'; document.getElementById('updated').textContent = ''; return; }
     try {
-      const res = await fetch(window.FEED_URL, {cache: 'no-store'});
-      if (!res.ok) throw new Error(`Feed returned ${res.status}`);
-      render(await res.json());
+      render(await jsonp(window.FEED_URL));
       err.hidden = true;
     } catch (e) {
       err.hidden = false; err.textContent = `Couldn't load numbers: ${e.message}`;
+      document.getElementById('updated').textContent = '';
     }
   }
   load();
