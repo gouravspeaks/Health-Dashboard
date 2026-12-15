@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Health Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Health Dashboard</h1>
+      <p class="sub"><span id="month">—</span> month to date · booked policies · net premium in lakhs · F+P = Fresh + Port</p>
+      <p class="upd" id="updated">Loading…</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="err" id="err" hidden></p>
+
+    <section>
+      <h2>Business this month</h2>
+      <div class="grid">
+        <div class="card c-blue"><span class="lbl">F+P business</span><span class="num" data-k="fp_premium" data-f="lakh">—</span><span class="note">NOPs <b data-k="fp_nop">—</b></span></div>
+        <div class="card c-blue"><span class="lbl">Renewal business</span><span class="num" data-k="renewal_premium" data-f="lakh">—</span><span class="note">NOPs <b data-k="renewal_nop">—</b></span></div>
+        <div class="card c-blue"><span class="lbl">Overall business (Fresh + Port + Renewal)</span><span class="num" data-k="overall_premium" data-f="lakh">—</span><span class="note">NOPs <b data-k="overall_nop">—</b></span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Activation this month</h2>
+      <div class="grid">
+        <div class="card c-orange"><span class="lbl">F+P active partners</span><span class="num" data-k="fp_active_partners">—</span></div>
+        <div class="card c-orange"><span class="lbl">F+P active RMs</span><span class="num" data-k="fp_active_rms">—</span></div>
+        <div class="card c-orange"><span class="lbl">Overall active partners</span><span class="num" data-k="overall_active_partners">—</span></div>
+        <div class="card c-orange"><span class="lbl">Overall active RMs</span><span class="num" data-k="overall_active_rms">—</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Shikhar partners in F+P</h2>
+      <div class="grid">
+        <div class="card c-purple"><span class="lbl">Active in F+P</span><span class="num" data-k="shikhar_active">—</span><span class="note">of <b data-k="shikhar_list">—</b> Shikhar partners</span></div>
+        <div class="card c-purple"><span class="lbl">F+P NOPs</span><span class="num" data-k="shikhar_nop">—</span></div>
+        <div class="card c-purple"><span class="lbl">F+P business</span><span class="num" data-k="shikhar_premium" data-f="lakh">—</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Contest qualification</h2>
+      <div class="grid">
+        <div class="card c-pink"><span class="lbl">4% Booster Contest</span><span class="num" data-k="q_booster">—</span><span class="note">≥1 fresh policy booked 10–31 Dec</span></div>
+        <div class="card c-pink"><span class="lbl">December VLIs</span><span class="num" data-k="q_vli">—</span><span class="note">VLI amount above zero</span></div>
+        <div class="card c-pink"><span class="lbl">4 Mahine mein Dubai</span><span class="num" data-k="q_dubai">—</span><span class="note">Slab reward earned</span></div>
+        <div class="card c-pink"><span class="lbl">2nd NOP Contest</span><span class="num" data-k="q_nop2">—</span><span class="note">Marked eligible</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Net retention this month</h2>
+      <div class="grid">
+        <div class="card c-green"><span class="lbl">F+P view</span><span class="num" data-k="ret_fp" data-f="pct">—</span></div>
+        <div class="card c-green"><span class="lbl">Overall view (Fresh + Port + Renewal)</span><span class="num" data-k="ret_overall" data-f="pct">—</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Last 3 months</h2>
+      <p class="hint">Current month is month to date. New = active in F+P this month but not last month; Return = active in F+P this month and last month.</p>
+      <div class="charts" id="charts"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
