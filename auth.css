@@ -1,5 +1,5 @@
-.hd-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(51,56,70,.28); backdrop-filter: blur(7px) saturate(.9); -webkit-backdrop-filter: blur(7px) saturate(.9); }
-.hd-modal { width: 100%; max-width: 400px; background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(20,22,40,.28); padding: 28px 26px 24px; text-align: center; font-family: Poppins, system-ui, sans-serif; color: #333846; animation: hdpop .18s ease-out; }
+.hd-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; overflow-y: auto; padding: 20px; background: rgba(51,56,70,.28); backdrop-filter: blur(7px) saturate(.9); -webkit-backdrop-filter: blur(7px) saturate(.9); }
+.hd-modal { width: 100%; max-width: 400px; margin: auto; height: max-content; background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(20,22,40,.28); padding: 28px 26px 24px; text-align: center; font-family: Poppins, system-ui, sans-serif; color: #333846; animation: hdpop .18s ease-out; }
 @keyframes hdpop { from { transform: translateY(8px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } }
 .hd-mtop { background: #323846; margin: -28px -26px 22px; padding: 16px; border-radius: 16px 16px 0 0; border-bottom: 3px solid #F34653; }
 .hd-modal img.hd-logo { height: 30px; margin: 0 auto; display: block; }
@@ -14,9 +14,21 @@
 .hd-msg { font-size: 12px; min-height: 16px; margin: -4px 0 10px; color: #A42F38; }
 .hd-msg.ok { color: #296F3E; }
 .hd-badge { display: inline-block; background: #E5F2FF; color: #003D7B; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; margin-bottom: 14px; }
-.hd-user { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #C9CCD3; }
-.hd-user button { background: transparent; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 8px; padding: 6px 10px; font: 500 12px Poppins, sans-serif; cursor: pointer; }
-.hd-user button:hover { background: rgba(255,255,255,.1); }
+.hd-account { margin-left: auto; position: relative; }
+.hd-acc-btn { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; border-radius: 999px; padding: 4px 12px 4px 4px; font: 500 13px Poppins, sans-serif; cursor: pointer; }
+.hd-acc-btn:hover { background: rgba(255,255,255,.14); }
+.hd-av { width: 30px; height: 30px; border-radius: 50%; background: #F34653; color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 600 12px Poppins, sans-serif; flex: none; }
+.hd-av.big { width: 40px; height: 40px; font-size: 14px; }
+.hd-caret { font-size: 10px; opacity: .7; }
+.hd-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 290px; max-width: calc(100vw - 40px); background: #fff; color: #333846; border-radius: 12px; box-shadow: 0 14px 40px rgba(20,22,40,.25); padding: 14px; z-index: 900; font-family: Poppins, sans-serif; }
+.hd-menu[hidden] { display: none; }
+.hd-menu-head { display: flex; gap: 10px; align-items: center; }
+.hd-mn { font-weight: 600; font-size: 14px; }
+.hd-me { font-size: 12px; color: #6F727C; word-break: break-all; }
+.hd-menu-role { margin: 12px 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #003D7B; background: #E5F2FF; border-radius: 6px; padding: 6px 8px; text-align: center; }
+.hd-menu-out { width: 100%; font: 600 13px Poppins, sans-serif; background: #FEECEE; color: #A42F38; border: 1px solid #FBC7CB; border-radius: 8px; padding: 9px; cursor: pointer; }
+.hd-menu-out:hover { background: #FBD9DC; }
+@media (max-width: 640px) { .top .brand { position: relative; padding-right: 48px; } .hd-account { position: absolute; top: 2px; right: 0; margin: 0; } .hd-acc-name { display: none; } .hd-acc-btn { padding: 3px; } .hd-caret { display: none; } }
 .hd-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1100; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .2s; }
 .hd-bar.on { opacity: 1; }
 .hd-bar::before { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, #F34653, #007FFF, transparent); animation: hdbar 1.1s linear infinite; }

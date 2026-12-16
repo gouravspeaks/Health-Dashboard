@@ -16,7 +16,15 @@
     <div class="wrap">
       <div class="brand"><a href="/"><img src="logo.png" alt="InsuranceDekho" class="logo"></a><span class="divider"></span><h1 id="title">Contest details</h1><span class="who" id="who"></span></div>
       <p class="sub" id="tagline"></p>
-      <div class="updrow"><a class="back" href="/">← Back to dashboard</a><p class="upd" id="updated">Loading…</p><button id="refresh" class="refresh" type="button">↻ Refresh data</button></div>
+      <div class="updrow">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a class="crumb-back" href="/" title="Back to dashboard" aria-label="Back to dashboard"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="crumb" href="/">Health Dashboard</a><span class="crumb-sep">›</span><span class="crumb cur" id="crumb-cur">Contest</span>
+        </nav>
+        <span class="upd-sep"></span>
+        <p class="upd" id="updated">Loading…</p>
+        <button id="refresh" class="refresh" type="button">↻ Refresh data</button>
+      </div>
     </div>
   </header>
   <main class="wrap">

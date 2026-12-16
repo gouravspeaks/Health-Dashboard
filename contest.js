@@ -69,6 +69,7 @@
   // static parts
   document.title = `${cfg.title} · Health Dashboard`;
   document.getElementById('title').textContent = cfg.title;
+  document.getElementById('crumb-cur').textContent = cfg.title;
   const who = document.getElementById('who'); who.textContent = cfg.who; who.classList.add(cfg.who === 'RM' ? 'who-r' : 'who-p');
   document.getElementById('tagline').textContent = cfg.tagline;
   const poster = document.getElementById('poster');

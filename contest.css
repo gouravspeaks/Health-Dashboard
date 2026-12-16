@@ -1,7 +1,5 @@
 .brand a { display: block; }
 .brand .who { margin-left: 4px; }
-.back { color: #fff; font-size: 12px; font-weight: 500; text-decoration: none; opacity: .9; }
-.back:hover { text-decoration: underline; }
 .layout { display: grid; grid-template-columns: 340px 1fr; gap: 24px; margin-top: 24px; align-items: start; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 .poster img { width: 100%; border-radius: 12px; box-shadow: 0 6px 18px rgba(51,56,70,.18); display: block; }
@@ -29,3 +27,13 @@ th.nosort { cursor: default; }
   th, td { padding: 8px 10px; font-size: 12px; }
 }
 td.wrap { white-space: normal; min-width: 160px; }
+
+.crumbs { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; padding: 4px 14px 4px 4px; }
+.crumb-back { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; transition: transform .15s, background .15s; }
+.crumb-back:hover { background: #E0323F; transform: translateX(-2px); }
+.crumb { color: #C9CCD3; font-size: 12px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+a.crumb:hover { color: #fff; text-decoration: underline; }
+.crumb.cur { color: #fff; font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.crumb-sep { color: rgba(255,255,255,.4); font-size: 14px; }
+.upd-sep { width: 1px; height: 18px; background: rgba(255,255,255,.2); }
+@media (max-width: 640px) { .upd-sep { display: none; } .crumb.cur { max-width: 140px; } }

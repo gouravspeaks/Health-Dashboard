@@ -133,10 +133,23 @@
   }
 
   function userChip() {
-    const row = document.querySelector('.updrow'); if (!row || !me) return;
-    let chip = row.querySelector('.hd-user');
-    if (!chip) { chip = h('span', {className: 'hd-user'}); row.append(chip); }
-    chip.replaceChildren(h('span', {textContent: me.email}), Object.assign(h('button', {type: 'button', textContent: 'Log out'}), {onclick: () => logout()}));
+    const brand = document.querySelector('.top .brand'); if (!brand || !me) return;
+    let acc = brand.querySelector('.hd-account');
+    if (!acc) { acc = h('div', {className: 'hd-account'}); brand.append(acc); }
+    const name = me.email.split('@')[0].replace(/[._]+/g, ' ').replace(/\d+/g, '').trim();
+    const initials = name.split(' ').filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('') || 'U';
+    const pretty = name.replace(/\b\w/g, (m) => m.toUpperCase());
+    const btn = h('button', {type: 'button', className: 'hd-acc-btn', ariaHasPopup: 'true'},
+      h('span', {className: 'hd-av', textContent: initials}),
+      h('span', {className: 'hd-acc-name', textContent: pretty}),
+      h('span', {className: 'hd-caret', textContent: '▾'}));
+    const menu = h('div', {className: 'hd-menu', hidden: true},
+      h('div', {className: 'hd-menu-head'}, h('span', {className: 'hd-av big', textContent: initials}), h('div', {}, h('div', {className: 'hd-mn', textContent: pretty}), h('div', {className: 'hd-me', textContent: me.email}))),
+      h('div', {className: 'hd-menu-role', textContent: (me.role || 'Viewer') + ' access'}),
+      Object.assign(h('button', {type: 'button', className: 'hd-menu-out', textContent: 'Log out'}), {onclick: () => logout()}));
+    btn.onclick = (ev) => { ev.stopPropagation(); menu.hidden = !menu.hidden; };
+    document.addEventListener('click', (ev) => { if (!acc.contains(ev.target)) menu.hidden = true; });
+    acc.replaceChildren(btn, menu);
   }
 
   function route(onReady) {
@@ -145,7 +158,7 @@
     close(); userChip(); onReady && onReady();
   }
 
-  function logout() { store.set(''); me = null; const c = document.querySelector('.hd-user'); if (c) c.remove(); loginModal(started); }
+  function logout() { store.set(''); me = null; const c = document.querySelector('.hd-account'); if (c) c.remove(); loginModal(started); }
 
   let started = null;
   window.HDAuth = {
