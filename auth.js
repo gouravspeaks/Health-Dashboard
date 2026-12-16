@@ -28,11 +28,12 @@
 
   // ---------- loader ----------
   const LINES = [
-    'Crunching numbers…', 'Noodling on the data…', 'Counting every policy…', 'Adding up the premiums…',
-    'Waking up the spreadsheets…', 'Lining up the partners…', 'Polishing the decimals…', 'Checking who qualified…',
-    'Tallying NOPs…', 'Doing the lakh-to-crore maths…', 'Asking the grid nicely…', 'Brewing fresh numbers…',
-    'Sorting the champions…', 'Dusting off the dashboards…', 'Almost there, chai break over…', 'Reconciling the payouts…',
-    'Matching RMs to partners…', 'Squeezing the last rupee…', 'Pulling the latest bookings…', 'Hold tight, numbers incoming…',
+    'Noodling on the data…', 'Asking the grid nicely…', 'Almost there, chai break over…', 'Squeezing the last rupee…',
+    'Doing the lakh-to-crore maths…', 'Bribing the spreadsheet with samosas…', 'Teaching decimals some manners…',
+    'Convincing Excel it\'s not a Monday…', 'Counting policies, not sheep…', 'Shaking the premium tree…',
+    'Herding partners into rows…', 'Negotiating with a stubborn VLOOKUP…', 'Ironing out the wrinkles in the data…',
+    'Bas do minute, numbers aa rahe hain…', 'Waking up the RMs (and the servers)…', 'Polishing the trophies for qualifiers…',
+    'Underwriting your patience…', 'Running the numbers. They run fast…', 'Checking who\'s packing for Dubai…', 'Hold tight, the zeros are lining up…',
   ];
   let bar, load, busyN = 0, ticker = null, shownAt = 0;
   function ensureLoader() {
