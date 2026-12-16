@@ -40,8 +40,20 @@ h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; backgrou
 .chart .box { position: relative; height: 200px; }
 .err { background: var(--primary-08); color: var(--primary-03); border: 1px solid #FBC7CB; border-radius: 8px; padding: 10px 14px; margin-top: 16px; font-size: 13px; }
 footer { text-align: center; font-size: 11px; color: var(--disabled); padding: 0 0 24px; }
+.contest { padding: 0; overflow: hidden; border-left-width: 4px; }
+.contest .banner { height: 118px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.contest .banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.contest .cbody { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 6px; }
 .contest .ctop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .who { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
 .who-p { background: var(--primary-08); color: var(--primary-03); border: 1px solid #FBC7CB; }
 .who-r { background: var(--secondary-08); color: var(--secondary-02); border: 1px solid #B2D9FF; }
-.theme { font-size: 12px; font-weight: 500; color: var(--caution); }
+.t-booster { border-left-color: #B0003A; } .t-booster .banner { background: #FFE6F3; } .t-booster .num { color: #B0003A; }
+.t-vli { border-left-color: var(--primary); } .t-vli .num { color: var(--primary); }
+.vli-banner { flex-direction: column; gap: 0; background: linear-gradient(135deg, #F34653 0%, #A42F38 100%); color: #fff; text-align: center; }
+.vli-banner .vb-small { font-size: 13px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+.vli-banner .vb-big { font-size: 38px; font-weight: 700; line-height: 1.05; }
+.vli-banner .vb-tag { font-size: 11px; opacity: .9; margin-top: 2px; }
+.t-dubai { border-left-color: #52178B; } .t-dubai .banner { background: #52178B; } .t-dubai .num { color: #52178B; }
+.t-rm { border-left-color: #1A1955; } .t-rm .banner { background: #1A1955; } .t-rm .num { color: #1A1955; }
+.t-dubai .banner img, .t-rm .banner img { object-fit: contain; }
