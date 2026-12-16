@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RM Contest View · Health</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="rm.css">
+</head>
+<body>
+  <header class="top" id="hdr">
+    <div class="wrap">
+      <div class="brand"><img src="logo.png" alt="InsuranceDekho" class="logo"><span class="divider"></span><h1>RM Contest View</h1></div>
+      <p class="sub">Health · D+JFM partner contest (4 Mahine mein Dubai) and Dec RM Contest (2nd NOP)</p>
+      <p class="upd" id="updated">Loading…</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="err" id="err" hidden></p>
+    <div class="bar">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="dubai" class="on">D+JFM · 4 Mahine mein Dubai</button>
+        <button role="tab" data-tab="nop2">Dec RM Contest · 2nd NOP</button>
+      </div>
+      <input id="q" type="search" placeholder="Search RM name or ID">
+    </div>
+
+    <section data-panel="dubai">
+      <div class="grid" id="sum-dubai"></div>
+      <div class="tw"><table id="t-dubai"></table></div>
+      <p class="hint">Partners: partners of the RM in the Dubai tracker. Active: at least one eligible policy. Slab partners: earned a slab reward so far. Premium basis is the contest's weighted premium (₹ lakh).</p>
+    </section>
+
+    <section data-panel="nop2" hidden>
+      <div class="grid" id="sum-nop2"></div>
+      <div class="tw"><table id="t-nop2"></table></div>
+      <p class="hint">Fresh partners, NOPs and premium are December fresh business of the RM's partners in the contest sheet. Eligible partners and RM payout (₹500 / ₹1,000) come from the contest sheet.</p>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="rm.js"></script>
+</body>
+</html>

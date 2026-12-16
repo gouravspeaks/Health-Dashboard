@@ -12,15 +12,22 @@ const SRC = {
 const CACHE_SECONDS = 300;
 
 function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const view = p.view === 'rm' ? 'rm' : 'feed';
   const cache = CacheService.getScriptCache();
-  let body = cache.get('feed');
+  let body = cache.get(view);
   if (!body) {
-    body = JSON.stringify(buildFeed_());
-    try { cache.put('feed', body, CACHE_SECONDS); } catch (err) {}
+    body = JSON.stringify(view === 'rm' ? buildRmFeed_() : buildFeed_());
+    try { cache.put(view, body, CACHE_SECONDS); } catch (err) {}
   }
   // JSONP: the website loads this as a <script>, which works across domains
   // (and with "Anyone within insurancedekho.com" for signed-in viewers).
-  const cb = e && e.parameter && e.parameter.callback;
+  if (view === 'rm' && p.rm) {
+    const o = JSON.parse(body), id = String(p.rm).trim();
+    o.dubai = o.dubai.filter((r) => r.rm_id === id); o.nop2 = o.nop2.filter((r) => r.rm_id === id);
+    body = JSON.stringify(o);
+  }
+  const cb = p.callback;
   if (cb && /^[A-Za-z_$][\w$]*$/.test(cb)) {
     return ContentService.createTextOutput(cb + '(' + body + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
@@ -69,3 +76,54 @@ function buildFeed_() {
 
 /** Run once from the editor to check the feed and approve permissions. */
 function testFeed() { Logger.log(JSON.stringify(buildFeed_(), null, 2)); }
+
+/**
+ * RM-wise views for the Shikhar dashboard:
+ *  - dubai: 4 Mahine mein Dubai (D+JFM partner contest), one row per RM
+ *  - nop2:  Dec RM Contest (2nd NOP), one row per RM
+ * Call with ?view=rm (all RMs) or ?view=rm&rm=<RM employee ID> (one RM).
+ */
+function buildRmFeed_() {
+  const ss = SpreadsheetApp.getActive();
+  const n = (v) => (typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.\-]/g, '')) || 0);
+
+  // partner -> RM ID from the Live sheet bookings (Data tab of this sheet)
+  const data = ss.getSheetByName('Data').getRange('A2:F').getValues();
+  const rmOf = {};
+  data.forEach((r) => { if (r[0] && r[5]) rmOf[String(r[0]).trim()] = String(r[5]).trim(); });
+
+  // Dubai Partner Tracker: B partner, C name, D RM name, E eligible policies, H weighted prem basis (L), K slab cash, N actual prem Dec
+  const pt = SpreadsheetApp.openById(SRC.dubai).getSheetByName('Partner Tracker').getRange('B5:N3000').getValues().filter((r) => r[0]);
+  const dub = {};
+  pt.forEach((r) => {
+    const partner = String(r[0]).trim(), rmName = String(r[2]).trim();
+    const id = rmOf[partner] || '';
+    const k = id || 'name:' + rmName;
+    const o = dub[k] || (dub[k] = {rm_id: id, rm_name: rmName, partners: 0, active_partners: 0, eligible_policies: 0, prem_basis_l: 0, slab_partners: 0, slab_cash: 0, dec_premium: 0});
+    o.partners += 1;
+    if (n(r[3]) > 0) o.active_partners += 1;
+    o.eligible_policies += n(r[3]);
+    o.prem_basis_l += n(r[6]);
+    if (n(r[9]) > 0) { o.slab_partners += 1; o.slab_cash += n(r[9]); }
+    o.dec_premium += n(r[12]);
+  });
+  const dubai = Object.values(dub).map((o) => Object.assign(o, {prem_basis_l: Math.round(o.prem_basis_l * 100) / 100})).sort((a, b) => b.prem_basis_l - a.prem_basis_l);
+
+  // 2nd NOP Summary: RM table in G:K (RM ID, RM Name, Eligible Partners, Rs 500/1000, ZH); partner rows in A:F
+  const sm = SpreadsheetApp.openById(SRC.nop2).getSheetByName('Summary').getRange('A3:K5000').getValues();
+  const parts = {};
+  sm.forEach((r) => {
+    if (!r[0] || !r[3]) return;
+    const id = String(r[3]).trim();
+    const o = parts[id] || (parts[id] = {partners: 0, nops: 0, premium_l: 0});
+    o.partners += 1; o.nops += n(r[1]); o.premium_l += n(r[2]);
+  });
+  const nop2 = sm.filter((r) => r[6]).map((r) => {
+    const id = String(r[6]).trim(), x = parts[id] || {partners: 0, nops: 0, premium_l: 0};
+    return {rm_id: id, rm_name: String(r[7]).trim(), zh: String(r[10]).trim(), fresh_partners: x.partners, nops: x.nops, premium_l: Math.round(x.premium_l * 100) / 100, eligible_partners: n(r[8]), payout: n(r[9])};
+  }).sort((a, b) => b.eligible_partners - a.eligible_partners || b.premium_l - a.premium_l);
+
+  return {updated: new Date().toISOString(), dubai, nop2};
+}
+
+function testRmFeed() { const o = buildRmFeed_(); Logger.log(JSON.stringify({dubai: o.dubai.slice(0, 3), nop2: o.nop2.slice(0, 3), counts: [o.dubai.length, o.nop2.length]}, null, 2)); }
