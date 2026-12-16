@@ -14,8 +14,7 @@
     <div class="wrap">
       <div class="brand"><img src="logo.png" alt="InsuranceDekho" class="logo"><span class="divider"></span><h1>Health Dashboard</h1></div>
       <p class="sub"><span id="month">—</span> month to date · booked policies · net premium in lakhs · F+P = Fresh + Port</p>
-      <p class="upd" id="updated">Loading…</p>
-      <p class="sub"><a href="/rm" style="color:#fff;font-weight:500">RM contest view →</a></p>
+      <div class="updrow"><p class="upd" id="updated">Loading…</p><button id="refresh" class="refresh" type="button">↻ Refresh data</button></div>
     </div>
   </header>
 
@@ -53,26 +52,26 @@
     <section>
       <h2>Contest qualification</h2>
       <div class="grid">
-        <div class="card contest t-booster">
+        <a class="card contest t-booster" href="/contest?c=booster" title="Open contest details">
           <div class="banner"><img src="img/booster.jpg" alt="Health Partner Contest: 4% Extra Over Grid, 10–31 Dec"></div>
           <div class="cbody"><div class="ctop"><span class="lbl">4% Booster Contest</span><span class="who who-p">Partner</span></div>
-          <span class="num" data-k="q_booster">—</span><span class="note">Partners qualified · ≥1 fresh policy, 10–31 Dec</span></div>
-        </div>
-        <div class="card contest t-vli">
+          <span class="num" data-k="q_booster">—</span><span class="note">Partners qualified · ≥1 fresh policy, 10–31 Dec</span><span class="more">View details →</span></div>
+        </a>
+        <a class="card contest t-vli" href="/contest?c=vli" title="Open contest details">
           <div class="banner vli-banner"><span class="vb-small">December</span><span class="vb-big">VLIs</span><span class="vb-tag">Volume-linked incentive · 3% to 15%</span></div>
           <div class="cbody"><div class="ctop"><span class="lbl">December VLIs</span><span class="who who-p">Partner</span></div>
-          <span class="num" data-k="q_vli">—</span><span class="note">Partners qualified · Dec fresh ≥ ₹25,000</span></div>
-        </div>
-        <div class="card contest t-dubai">
+          <span class="num" data-k="q_vli">—</span><span class="note">Partners qualified · Dec fresh ≥ ₹25,000</span><span class="more">View details →</span></div>
+        </a>
+        <a class="card contest t-dubai" href="/contest?c=dubai" title="Open contest details">
           <div class="banner"><img src="img/dubai.jpg" alt="4 Mahine mein Dubai"></div>
           <div class="cbody"><div class="ctop"><span class="lbl">4 Mahine mein Dubai</span><span class="who who-p">Partner</span></div>
-          <span class="num" data-k="q_dubai">—</span><span class="note">Partners qualified · slab reward earned (Dec'26–Mar'27)</span></div>
-        </div>
-        <div class="card contest t-rm">
+          <span class="num" data-k="q_dubai">—</span><span class="note">Partners qualified · slab reward earned (Dec'26–Mar'27)</span><span class="more">View details →</span></div>
+        </a>
+        <a class="card contest t-rm" href="/contest?c=nop2" title="Open contest details">
           <div class="banner"><img src="img/rm.jpg" alt="RM Health Contest: Partner Jodo, Reward Pao"></div>
           <div class="cbody"><div class="ctop"><span class="lbl">2nd NOP Contest</span><span class="who who-r">RM</span></div>
-          <span class="num" data-k="q_nop2_rms">—</span><span class="note">RMs qualified · 2 active partners ₹500, 3+ ₹1,000</span></div>
-        </div>
+          <span class="num" data-k="q_nop2_rms">—</span><span class="note">RMs qualified · 2 active partners ₹500, 3+ ₹1,000</span><span class="more">View details →</span></div>
+        </a>
       </div>
     </section>
 

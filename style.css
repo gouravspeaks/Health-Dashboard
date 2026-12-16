@@ -57,3 +57,12 @@ footer { text-align: center; font-size: 11px; color: var(--disabled); padding: 0
 .t-dubai { border-left-color: #52178B; } .t-dubai .banner { background: #52178B; } .t-dubai .num { color: #52178B; }
 .t-rm { border-left-color: #1A1955; } .t-rm .banner { background: #1A1955; } .t-rm .num { color: #1A1955; }
 .t-dubai .banner img, .t-rm .banner img { object-fit: contain; }
+a.card { text-decoration: none; color: inherit; transition: transform .15s ease, box-shadow .15s ease; cursor: pointer; }
+a.card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(51,56,70,.12); }
+a.card:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; }
+.more { font-size: 12px; font-weight: 600; color: var(--primary); margin-top: 2px; }
+.updrow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+.updrow .upd { margin: 0; }
+.refresh { font: 600 12px Poppins, sans-serif; background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+.refresh:hover { background: #E0323F; }
+.refresh:disabled { opacity: .6; cursor: wait; }

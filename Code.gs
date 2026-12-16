@@ -13,11 +13,11 @@ const CACHE_SECONDS = 300;
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  const view = p.view === 'rm' ? 'rm' : 'feed';
+  const view = p.view === 'rm' ? 'rm' : p.view === 'detail' ? 'detail' : 'feed';
   const cache = CacheService.getScriptCache();
-  let body = cache.get(view);
+  let body = p.nocache ? null : cache.get(view);
   if (!body) {
-    body = JSON.stringify(view === 'rm' ? buildRmFeed_() : buildFeed_());
+    body = JSON.stringify(view === 'rm' ? buildRmFeed_() : view === 'detail' ? buildDetailFeed_() : buildFeed_());
     try { cache.put(view, body, CACHE_SECONDS); } catch (err) {}
   }
   // JSONP: the website loads this as a <script>, which works across domains
@@ -128,3 +128,43 @@ function buildRmFeed_() {
 }
 
 function testRmFeed() { const o = buildRmFeed_(); Logger.log(JSON.stringify({dubai: o.dubai.slice(0, 3), nop2: o.nop2.slice(0, 3), counts: [o.dubai.length, o.nop2.length]}, null, 2)); }
+
+/**
+ * Contest detail (summary-level only, no partner rows). ?view=detail
+ */
+function buildDetailFeed_() {
+  const n = (v) => (typeof v === 'number' ? v : Number(String(v).replace(/[^0-9.\-]/g, '')) || 0);
+  const safe = (fn) => { try { return fn(); } catch (e) { return null; } };
+  const rm = safe(buildRmFeed_) || {dubai: [], nop2: []};
+
+  const booster = safe(() => {
+    const d = SpreadsheetApp.openById(SRC.booster).getSheetByName('Dashboard').getRange('A1:I120').getDisplayValues();
+    const find = (re) => d.findIndex((r) => re.test(r[0]));
+    const block = (start) => {
+      let w = d[start].length; while (w > 1 && d[start][w - 1] === '') w--;
+      const out = []; for (let i = start; i < d.length && d[i][0]; i++) out.push(d[i].slice(0, w)); return out;
+    };
+    const summary = d.slice(4, 17).filter((r) => r[0] && r[1]).map((r) => [r[0].trim(), r[1]]);
+    const pi = find(/^Priority$/), ii = find(/^Insurer$/);
+    return {summary, priority: pi >= 0 ? block(pi) : [], insurers: ii >= 0 ? block(ii) : []};
+  });
+
+  const vli = safe(() => {
+    const v = SpreadsheetApp.openById(SRC.booster).getSheetByName('VLI Dec26').getRange('A2:D6000').getValues().filter((r) => r[0]);
+    const g = {};
+    v.forEach((r) => { const rate = Math.round(n(r[2]) * (n(r[2]) <= 1 ? 100 : 1)); const k = rate || 0; const o = g[k] || (g[k] = {rate: k, partners: 0, premium: 0, amount: 0}); o.partners++; o.premium += n(r[1]); o.amount += n(r[3]); });
+    return Object.values(g).sort((a, b) => b.rate - a.rate);
+  });
+
+  const dubai = safe(() => {
+    const pt = SpreadsheetApp.openById(SRC.dubai).getSheetByName('Partner Tracker').getRange('B5:T3000').getValues().filter((r) => r[0]);
+    const g = {};
+    pt.forEach((r) => { const offer = String(r[8] || '').trim(); const k = offer && offer !== '—' ? offer : 'No slab yet'; const o = g[k] || (g[k] = {offer: k, slab_l: n(r[7]), partners: 0, cash: 0}); o.partners++; o.cash += n(r[9]); });
+    const months = {};
+    pt.forEach((r) => { const m = n(r[16]); months[m] = (months[m] || 0) + 1; });
+    return {slabs: Object.values(g).sort((a, b) => b.slab_l - a.slab_l), active_months: months, partners: pt.length,
+      loyalty: pt.reduce((a, r) => a + n(r[17]), 0), total_reward: pt.reduce((a, r) => a + n(r[18]), 0)};
+  });
+
+  return {updated: new Date().toISOString(), booster, vli, dubai, rm_dubai: rm.dubai, rm_nop2: rm.nop2};
+}

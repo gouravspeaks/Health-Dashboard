@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contest details · Health Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="rm.css">
+  <link rel="stylesheet" href="contest.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand"><a href="/"><img src="logo.png" alt="InsuranceDekho" class="logo"></a><span class="divider"></span><h1 id="title">Contest details</h1><span class="who" id="who"></span></div>
+      <p class="sub" id="tagline"></p>
+      <div class="updrow"><a class="back" href="/">← Back to dashboard</a><p class="upd" id="updated">Loading…</p><button id="refresh" class="refresh" type="button">↻ Refresh data</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <p class="err" id="err" hidden></p>
+    <div class="layout">
+      <aside class="poster" id="poster"></aside>
+      <div class="content">
+        <section><h2>Headline</h2><div class="grid" id="kpis"></div></section>
+        <section><h2>Rules</h2><ul class="rules" id="rules"></ul></section>
+        <div id="tables"></div>
+      </div>
+    </div>
+  </main>
+  <script src="config.js"></script>
+  <script src="contest.js"></script>
+</body>
+</html>

@@ -46,6 +46,8 @@
     });
   }
 
+  const feedUrl = (force) => `${window.FEED_URL}${force ? `?nocache=1&t=${Date.now()}` : ''}`;
+
   function jsonp(url) {
     return new Promise((resolve, reject) => {
       const name = `hdFeed_${Date.now()}`;
@@ -59,18 +61,18 @@
     });
   }
 
-  async function load() {
+  async function load(force) {
     const err = document.getElementById('err');
     if (!window.FEED_URL || /PASTE_/.test(window.FEED_URL)) { err.hidden = false; err.textContent = 'Feed URL not set: add the Apps Script /exec URL in config.js.'; document.getElementById('updated').textContent = ''; return; }
     try {
       let data;
       try {
-        const res = await fetch(window.FEED_URL, {cache: 'no-store', redirect: 'follow'});
+        const res = await fetch(feedUrl(force), {cache: 'no-store', redirect: 'follow'});
         if (!res.ok) throw new Error(`Feed returned ${res.status}`);
         data = await res.json();
       } catch (first) {
         console.warn('fetch failed, trying JSONP', first);
-        data = await jsonp(window.FEED_URL);
+        data = await jsonp(feedUrl(force));
       }
       if (!data || !data.current) throw new Error('the feed answered but had no numbers. Run testFeed in Apps Script to see the error.');
       if (data.current && data.current.q_nop2_rms === undefined) {
@@ -89,6 +91,8 @@
       document.getElementById('updated').textContent = '';
     }
   }
+  const btn = document.getElementById('refresh');
+  if (btn) btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Refreshing…'; await load(true); btn.disabled = false; btn.textContent = '↻ Refresh data'; };
   load();
-  setInterval(load, 5 * 60 * 1000);
+  setInterval(() => load(), 5 * 60 * 1000);
 })();
