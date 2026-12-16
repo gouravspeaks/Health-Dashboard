@@ -53,10 +53,10 @@
     busyN = Math.max(0, busyN + (on ? 1 : -1));
     const active = busyN > 0;
     if (on && label) load.querySelector('.hd-load-s').textContent = label;
-    if (active && !ticker) { shownAt = Date.now(); setLine(); ticker = setInterval(setLine, 1600); }
+    if (active && !ticker) { shownAt = Date.now(); setLine(); ticker = setInterval(setLine, 3000); }
     const hide = () => { bar.classList.remove('on'); load.classList.remove('on'); document.body.classList.remove('hd-loading'); clearInterval(ticker); ticker = null; };
     if (active) { bar.classList.add('on'); load.classList.add('on'); document.body.classList.add('hd-loading'); }
-    else { const wait = Math.max(0, 700 - (Date.now() - shownAt)); setTimeout(() => { if (busyN === 0) hide(); }, wait); }
+    else { const wait = Math.max(0, 1200 - (Date.now() - shownAt)); setTimeout(() => { if (busyN === 0) hide(); }, wait); }
   }
 
   // ---------- modal ----------
@@ -186,8 +186,9 @@
     async ensure(onReady) {
       started = onReady;
       if (!store.get()) return loginModal(onReady);
-      loadingModal();
-      try { await refreshMe(); } catch (e) { close(); return route(onReady); }
+      busy(true, 'Welcome back!');
+      try { await refreshMe(); } catch (e) { busy(false); return route(onReady); }
+      busy(false);
       route(onReady);
     },
     stale(d) {

@@ -48,7 +48,7 @@ body.hd-locked { overflow: hidden; }
 .hd-orbit span:nth-child(3) { inset: 18px; background: #F34653; border: 0; animation: hdpulse 1.2s ease-in-out infinite; }
 @keyframes hdpulse { 0%,100% { transform: scale(.6); opacity: .6; } 50% { transform: scale(1); opacity: 1; } }
 .hd-load-t { font-size: 17px; font-weight: 600; min-height: 26px; }
-.hd-load-t.in { animation: hdfade .35s ease-out; }
+.hd-load-t.in { animation: hdfade .6s ease-out; }
 @keyframes hdfade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .hd-load-s { font-size: 12px; color: #6F727C; margin-top: 4px; }
 body.hd-loading { overflow: hidden; }
