@@ -13,7 +13,12 @@
       title: '4% Booster Contest', who: 'Partner', tagline: 'Health Partner Contest · 4% extra over grid · 10–31 Dec 2026', poster: 'img/booster_full.jpg',
       rules: ['4% extra over the payout grid, on top of base payout and VLI.', 'New (fresh) business only: Port, PA and Renewal are excluded.', 'Multi-year policies: only first-year premium counts.', 'Booking period 10–31 Dec 2026; a partner qualifies with at least one fresh policy booked.', 'Where the grid pays 0%, no 4% is paid.', 'For selected partners only (28,684 on the list). Payout after FLP.'],
       kpis: (d) => (d.booster ? d.booster.summary : []).filter(([l]) => !/contest list/i.test(l)).map(([l, v]) => [l.replace(/\s*\(.*\)$/, ''), v]),
-      tables: (d) => d.booster ? [{title: 'Qualified partners\' business by insurer · 10–31 Dec', raw: d.booster.insurers}] : [],
+      tables: (d) => d.booster ? [
+        {title: 'Qualified partners', placeholder: 'Search partner, priority or insurer', search: true, total: true, sort: ['premium', -1],
+          cols: [['partner', 'Partner', null, 'l'], ['priority', 'Priority', null, 'l'], ['nop', 'NOP', int], ['multi_year', 'Multi-year NOP', int], ['premium', 'Net premium', inr], ['first_year', '1st-year premium', inr], ['extra', 'Extra 4%', inr, 'pos'], ['total_payout', 'Total payout', inr], ['insurers', 'Insurers', null, 'l wrap']],
+          rows: d.booster.partners || []},
+        {title: 'Qualified partners\' business by insurer · 10–31 Dec', raw: d.booster.insurers},
+      ] : [],
     },
     vli: {
       title: 'December VLIs', who: 'Partner', tagline: 'Volume-linked incentive on December fresh premium · 3% to 15%', poster: null,
@@ -27,14 +32,23 @@
       kpis: (d) => { const x = d.dubai || {slabs: []}; const won = x.slabs.filter((s) => s.offer !== 'No slab yet'); return [['Partners qualified', int(sum(won, 'partners'))], ['Slab cash so far', inr(sum(won, 'cash'))], ['RMs with a qualifier', int((d.rm_dubai || []).filter((r) => r.slab_partners > 0).length)]]; },
       tables: (d) => [
         {title: 'Qualified partners by slab', cols: [['offer', 'Slab offer', null, 'l'], ['slab_l', 'Slab (₹ L)', (v) => `${v} L`], ['partners', 'Partners', int], ['cash', 'Slab cash', inr, 'pos']], rows: (d.dubai || {slabs: []}).slabs.filter((x) => x.offer !== 'No slab yet'), total: true},
-        {title: 'RMs of qualified partners', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['slab_partners', 'Qualified partners', int, 'pos'], ['slab_cash', 'Slab cash', inr, 'pos']], rows: (d.rm_dubai || []).filter((r) => r.slab_partners > 0), total: true, sort: ['slab_cash', -1], search: true},
+        {title: 'Zone-wise qualifiers', total: true, sort: ['qualified', -1],
+          cols: [['zone', 'Zone', null, 'l'], ['qualified', 'Qualified partners', int, 'pos'], ['qualified_basis_l', 'Qualifiers\' business (basis)', L], ['qualified_dec_premium', 'Qualifiers\' Dec premium', inr], ['cash', 'Slab cash', inr, 'pos'], ['partners', 'Partners in tracker', int]],
+          rows: (d.dubai || {}).zones || []},
+        {title: 'Qualified partners', placeholder: 'Search partner, name, RM or zone', search: true, total: true, sort: ['prem_basis_l', -1],
+          cols: [['partner', 'Partner', null, 'l'], ['name', 'Name', null, 'l'], ['rm', 'RM', null, 'l'], ['zone', 'Zone', null, 'l'], ['prem_basis_l', 'Business (basis)', L], ['dec_premium', 'Dec premium', inr], ['offer', 'Slab offer', null, 'l'], ['cash', 'Slab cash', inr, 'pos'], ['months_active', 'Months active', int]],
+          rows: (d.dubai || {}).qualified || []},
+        {title: 'RMs of qualified partners', placeholder: 'Search RM name or ID', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['slab_partners', 'Qualified partners', int, 'pos'], ['slab_cash', 'Slab cash', inr, 'pos']], rows: (d.rm_dubai || []).filter((r) => r.slab_partners > 0), total: true, sort: ['slab_cash', -1], search: true},
       ],
     },
     nop2: {
       title: '2nd NOP · RM Health Contest', who: 'RM', tagline: 'Partner Jodo, Reward Pao · Har Active Partner Par Pakka Inaam!', poster: 'img/rm_full.jpg',
       rules: ['Only Health Retail, New and Port (fresh) policies count.', 'A partner counts as activated with ₹30,000 or more business in the month.', '2 activated partners in the month: ₹500. 3 or more: ₹1,000.', 'Payment 1–31 Dec 2026; booking 1 Dec 2026 – 10 Jan 2027.', 'Agency RMs only (East & Central, RON, West, South, North).', 'Reward paid in the incentive cycle after removing cancelled policies.'],
       kpis: (d) => { const q = (d.rm_nop2 || []).filter((x) => x.payout > 0); return [['RMs qualified', int(q.length)], ['RMs at ₹1,000', int(q.filter((x) => x.payout >= 1000).length)], ['RMs at ₹500', int(q.filter((x) => x.payout > 0 && x.payout < 1000).length)], ['Total RM payout', inr(sum(q, 'payout'))]]; },
-      tables: (d) => [{title: 'Qualified RMs', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['zh', 'ZH', null, 'l'], ['eligible_partners', 'Activated partners', int, 'pos'], ['payout', 'RM payout', inr, 'pos']], rows: (d.rm_nop2 || []).filter((x) => x.payout > 0), total: true, sort: ['payout', -1], search: true}],
+      tables: (d) => [{title: 'ZH-wise', total: true, sort: ['rms_qualified', -1],
+          cols: [['zh', 'ZH', null, 'l'], ['rms', 'RMs in contest', int], ['rms_qualified', 'RMs qualified', int, 'pos'], ['rms_1000', 'At ₹1,000', int], ['rms_500', 'At ₹500', int], ['activated', 'Activated partners', int], ['payout', 'RM payout', inr, 'pos']],
+          rows: Object.values((d.rm_nop2 || []).reduce((g, r) => { const k = r.zh || 'Unmapped'; const o = g[k] || (g[k] = {zh: k, rms: 0, rms_qualified: 0, rms_1000: 0, rms_500: 0, activated: 0, payout: 0}); o.rms++; if (r.payout > 0) { o.rms_qualified++; o.activated += r.eligible_partners; o.payout += r.payout; if (r.payout >= 1000) o.rms_1000++; else o.rms_500++; } return g; }, {}))},
+        {title: 'Qualified RMs', placeholder: 'Search RM, ID or ZH', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['zh', 'ZH', null, 'l'], ['eligible_partners', 'Activated partners', int, 'pos'], ['payout', 'RM payout', inr, 'pos']], rows: (d.rm_nop2 || []).filter((x) => x.payout > 0), total: true, sort: ['payout', -1], search: true}],
     },
   };
   const cfg = CFG[C] || CFG.booster;
@@ -57,7 +71,7 @@
   function table(spec) {
     const box = el('div', 'tblock'); box.append(el('h2', '', spec.title));
     let q = '';
-    if (spec.search) { const inp = el('input'); inp.type = 'search'; inp.id = 'q'; inp.placeholder = 'Search RM name or ID'; inp.style.margin = '0 0 10px'; inp.oninput = () => { q = inp.value.toLowerCase(); draw(); }; box.append(inp); }
+    if (spec.search) { const inp = el('input'); inp.type = 'search'; inp.id = 'q'; inp.placeholder = spec.placeholder || 'Search'; inp.style.margin = '0 0 10px'; inp.oninput = () => { q = inp.value.toLowerCase(); draw(); }; box.append(inp); }
     const tw = el('div', 'tw'); const t = el('table'); tw.append(t); box.append(tw);
     if (spec.raw) { // pre-formatted rows from the sheet: first row is header
       const [head, ...rows] = spec.raw; if (!head) return box;
@@ -69,16 +83,16 @@
     function draw() {
       t.replaceChildren();
       let rows = spec.rows.slice();
-      if (q) rows = rows.filter((r) => `${r.rm_name || ''} ${r.rm_id || ''} ${r.zh || ''}`.toLowerCase().includes(q));
+      if (q) rows = rows.filter((r) => Object.values(r).filter((v) => typeof v === 'string').join(' ').toLowerCase().includes(q));
       if (sort) { const [k, dir] = sort; rows.sort((a, b) => { const x = a[k], y = b[k]; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * dir; }); }
       const th = el('thead'), hr = el('tr');
-      spec.cols.forEach(([f, label, , cls]) => { const h = el('th', cls === 'l' ? 'l' : '', label); if (sort && sort[0] === f) h.append(el('span', 'ar', sort[1] > 0 ? '▲' : '▼')); h.onclick = () => { sort = [f, sort && sort[0] === f ? -sort[1] : -1]; draw(); }; hr.append(h); });
+      spec.cols.forEach(([f, label, , cls]) => { const h = el('th', (cls || '').includes('l') ? 'l' : '', label); if (sort && sort[0] === f) h.append(el('span', 'ar', sort[1] > 0 ? '▲' : '▼')); h.onclick = () => { sort = [f, sort && sort[0] === f ? -sort[1] : -1]; draw(); }; hr.append(h); });
       th.append(hr);
       const tb = el('tbody');
       if (!rows.length) { const tr = el('tr'); const td = el('td', 'l', 'No rows yet.'); td.colSpan = spec.cols.length; tr.append(td); tb.append(tr); }
       rows.forEach((r) => { const tr = el('tr'); spec.cols.forEach(([f, , fmt, cls]) => tr.append(el('td', cls || '', fmt ? fmt(r[f]) : (r[f] || '—')))); tb.append(tr); });
       t.append(th, tb);
-      if (spec.total) { const tf = el('tfoot'), fr = el('tr'); spec.cols.forEach(([f, , fmt, cls], i) => fr.append(el('td', i === 0 ? 'l' : '', i === 0 ? 'Total' : (fmt && cls !== 'l' && !/rate|slab_l|rm_id/.test(f) ? fmt(sum(rows, f)) : '')))); tf.append(fr); t.append(tf); }
+      if (spec.total) { const tf = el('tfoot'), fr = el('tr'); spec.cols.forEach(([f, , fmt, cls], i) => fr.append(el('td', i === 0 ? 'l' : '', i === 0 ? 'Total' : (fmt && !(cls || '').includes('l') && !/rate|slab_l|rm_id|months_active/.test(f) ? fmt(sum(rows, f)) : '')))); tf.append(fr); t.append(tf); }
     }
     draw();
     return box;

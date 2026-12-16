@@ -28,3 +28,4 @@ th.nosort { cursor: default; }
   #q { min-width: 0; width: 100%; }
   th, td { padding: 8px 10px; font-size: 12px; }
 }
+td.wrap { white-space: normal; min-width: 160px; }

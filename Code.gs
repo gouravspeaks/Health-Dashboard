@@ -146,7 +146,20 @@ function buildDetailFeed_() {
     };
     const summary = d.slice(4, 17).filter((r) => r[0] && r[1]).map((r) => [r[0].trim(), r[1]]);
     const pi = find(/^Priority$/), ii = find(/^Insurer$/);
-    return {summary, priority: pi >= 0 ? block(pi) : [], insurers: ii >= 0 ? block(ii) : []};
+    // qualified partners' detail from the Calc tab (contest fresh policies, 10-31 Dec)
+    const calc = SpreadsheetApp.openById(SRC.booster).getSheetByName('Calc').getRange('A2:AP').getValues();
+    const bp = {};
+    calc.forEach((r) => {
+      if (!r[0] || n(r[32]) !== 1) return; // AG: contest fresh
+      const k = String(r[0]).trim();
+      const o = bp[k] || (bp[k] = {partner: k, priority: String(r[41] || '').trim(), nop: 0, premium: 0, first_year: 0, multi_year: 0, payin: 0, grid_payout: 0, extra: 0, total_payout: 0, insurers: {}});
+      o.nop++; o.premium += n(r[6]); o.first_year += n(r[27]);
+      if (n(r[7]) > 1) o.multi_year++;
+      o.payin += n(r[28]); o.grid_payout += n(r[38]) ; o.extra += n(r[37]); o.total_payout += n(r[39]);
+      o.insurers[String(r[13] || r[1])] = 1;
+    });
+    const partners = Object.values(bp).map((o) => Object.assign(o, {insurers: Object.keys(o.insurers).join(', ')})).sort((a, b) => b.premium - a.premium);
+    return {summary, priority: pi >= 0 ? block(pi) : [], insurers: ii >= 0 ? block(ii) : [], partners};
   });
 
   const vli = safe(() => {
@@ -160,9 +173,23 @@ function buildDetailFeed_() {
     const pt = SpreadsheetApp.openById(SRC.dubai).getSheetByName('Partner Tracker').getRange('B5:T3000').getValues().filter((r) => r[0]);
     const g = {};
     pt.forEach((r) => { const offer = String(r[8] || '').trim(); const k = offer && offer !== '—' ? offer : 'No slab yet'; const o = g[k] || (g[k] = {offer: k, slab_l: n(r[7]), partners: 0, cash: 0}); o.partners++; o.cash += n(r[9]); });
+    // partner -> zone from the Health bookings (Data tab: A partner, J zone)
+    const zoneOf = {};
+    SpreadsheetApp.getActive().getSheetByName('Data').getRange('A2:J').getValues().forEach((r) => { if (r[0] && r[9]) zoneOf[String(r[0]).trim()] = String(r[9]).trim(); });
+    const qualified = pt.filter((r) => n(r[9]) > 0).map((r) => ({partner: String(r[0]).trim(), name: String(r[1]).trim(), rm: String(r[2]).trim(), zone: zoneOf[String(r[0]).trim()] || 'Unmapped',
+      prem_basis_l: Math.round(n(r[6]) * 100) / 100, slab_l: n(r[7]), offer: String(r[8]).trim(), cash: n(r[9]), dec_premium: n(r[12]), months_active: n(r[16])}))
+      .sort((a, b) => b.prem_basis_l - a.prem_basis_l);
+    const zg = {};
+    pt.forEach((r) => {
+      const z = zoneOf[String(r[0]).trim()] || 'Unmapped';
+      const o = zg[z] || (zg[z] = {zone: z, partners: 0, qualified: 0, cash: 0, qualified_basis_l: 0, qualified_dec_premium: 0, all_basis_l: 0});
+      o.partners++; o.all_basis_l += n(r[6]);
+      if (n(r[9]) > 0) { o.qualified++; o.cash += n(r[9]); o.qualified_basis_l += n(r[6]); o.qualified_dec_premium += n(r[12]); }
+    });
+    const zones = Object.values(zg).map((o) => Object.assign(o, {qualified_basis_l: Math.round(o.qualified_basis_l * 100) / 100, all_basis_l: Math.round(o.all_basis_l * 100) / 100})).sort((a, b) => b.qualified - a.qualified || b.qualified_basis_l - a.qualified_basis_l);
     const months = {};
     pt.forEach((r) => { const m = n(r[16]); months[m] = (months[m] || 0) + 1; });
-    return {slabs: Object.values(g).sort((a, b) => b.slab_l - a.slab_l), active_months: months, partners: pt.length,
+    return {slabs: Object.values(g).sort((a, b) => b.slab_l - a.slab_l), active_months: months, qualified, zones, partners: pt.length,
       loyalty: pt.reduce((a, r) => a + n(r[17]), 0), total_reward: pt.reduce((a, r) => a + n(r[18]), 0)};
   });
 
