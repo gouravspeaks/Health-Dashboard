@@ -69,19 +69,20 @@
 
   async function load() {
     const err = document.getElementById('err');
-    const url = `${window.FEED_URL}?view=rm${RM ? `&rm=${encodeURIComponent(RM)}` : ''}&t=${Date.now()}`;
+    HDAuth.busy(true, 'Updating RM view…');
     try {
-      let d;
-      try { const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); d = await r.json(); } catch (e) { d = await jsonp(url); }
-      if (!d || !d.dubai) throw new Error('the feed has no RM view yet. Update Code.gs in Apps Script and deploy a new version.');
+      const params = {view: 'rm', token: HDAuth.token()}; if (RM) params.rm = RM;
+      const d = await HDAuth.call(params);
+      if (HDAuth.handle(d)) return;
+      if (!d || !d.dubai) throw new Error((d && d.message) || 'the feed has no RM view yet. Update Code.gs in Apps Script and deploy a new version.');
       state.data = d; err.hidden = true;
       document.getElementById('updated').textContent = `Updated ${new Date(d.updated).toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'})}${RM ? ` · RM ${RM}` : ''}`;
       draw();
     } catch (e) { err.hidden = false; err.textContent = `Couldn't load RM view: ${e.message}`; }
+    finally { HDAuth.busy(false); }
   }
 
   document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { state.tab = b.dataset.tab; draw(); });
   document.getElementById('q').oninput = (e) => { state.q = e.target.value; draw(); };
-  load();
-  setInterval(load, 5 * 60 * 1000);
+  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(load, 5 * 60 * 1000); });
 })();

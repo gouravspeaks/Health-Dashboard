@@ -2,7 +2,9 @@
  * Health Dashboard feed — paste into Extensions > Apps Script of
  * "Health Business Dashboard - Live", then Deploy > New deployment > Web app
  * (Execute as: Me, Who has access: Anyone). Copy the /exec URL into config.js.
- * Returns summary numbers only (no partner-level rows).
+ * Login: email one-time code (@insurancedekho.com only). Data is returned only to
+ * emails listed in the "Access" tab (Active = Y). Others can request access, which
+ * is logged in "Access Requests" and mailed to the admin.
  */
 const SRC = {
   booster: '1G03CuO0hQtFme9q-zGwLDU3IQ2PNNb9s7hCw4O2rix4',
@@ -11,27 +13,154 @@ const SRC = {
 };
 const CACHE_SECONDS = 300;
 
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  const view = p.view === 'rm' ? 'rm' : p.view === 'detail' ? 'detail' : 'feed';
-  const cache = CacheService.getScriptCache();
-  let body = p.nocache ? null : cache.get(view);
-  if (!body) {
-    body = JSON.stringify(view === 'rm' ? buildRmFeed_() : view === 'detail' ? buildDetailFeed_() : buildFeed_());
-    try { cache.put(view, body, CACHE_SECONDS); } catch (err) {}
-  }
-  // JSONP: the website loads this as a <script>, which works across domains
-  // (and with "Anyone within insurancedekho.com" for signed-in viewers).
-  if (view === 'rm' && p.rm) {
-    const o = JSON.parse(body), id = String(p.rm).trim();
-    o.dubai = o.dubai.filter((r) => r.rm_id === id); o.nop2 = o.nop2.filter((r) => r.rm_id === id);
-    body = JSON.stringify(o);
-  }
-  const cb = p.callback;
+const ALLOWED_DOMAIN = 'insurancedekho.com';
+const ADMIN_EMAIL = 'gourav.gharai@insurancedekho.com';
+const TOKEN_DAYS = 7;
+
+function out_(obj, cb) {
+  const body = typeof obj === 'string' ? obj : JSON.stringify(obj);
   if (cb && /^[A-Za-z_$][\w$]*$/.test(cb)) {
     return ContentService.createTextOutput(cb + '(' + body + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  const cb = p.callback;
+  try {
+    // ---- login / access actions ----
+    if (p.action === 'otp') return out_(sendOtp_(p.email), cb);
+    if (p.action === 'verify') return out_(verifyOtp_(p.email, p.code), cb);
+    if (p.action === 'me') { const u = whoAmI_(p.token); return out_(u ? Object.assign({ok: true}, u) : {error: 'unauthorized'}, cb); }
+    if (p.action === 'request') return out_(requestAccess_(p.token, p.reason), cb);
+
+    // ---- data: only for whitelisted, logged-in users ----
+    const u = whoAmI_(p.token);
+    if (!u) return out_({error: 'unauthorized'}, cb);
+    if (!u.allowed) return out_({error: 'forbidden', email: u.email, requested: u.requested}, cb);
+
+    const view = p.view === 'rm' ? 'rm' : p.view === 'detail' ? 'detail' : 'feed';
+    const cache = CacheService.getScriptCache();
+    let body = p.nocache ? null : cache.get(view);
+    if (!body) {
+      body = JSON.stringify(view === 'rm' ? buildRmFeed_() : view === 'detail' ? buildDetailFeed_() : buildFeed_());
+      try { cache.put(view, body, CACHE_SECONDS); } catch (err) {}
+    }
+    if (view === 'rm' && p.rm) {
+      const o = JSON.parse(body), id = String(p.rm).trim();
+      o.dubai = o.dubai.filter((r) => r.rm_id === id); o.nop2 = o.nop2.filter((r) => r.rm_id === id);
+      body = JSON.stringify(o);
+    }
+    return out_(body, cb);
+  } catch (err) {
+    return out_({error: 'server', message: String(err && err.message || err)}, cb);
+  }
+}
+
+/* ---------------- Login (email one-time code) ---------------- */
+
+function cleanEmail_(email) {
+  const em = String(email || '').trim().toLowerCase();
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(em)) return null;
+  if (em.split('@')[1] !== ALLOWED_DOMAIN) return null;
+  return em;
+}
+
+function sendOtp_(email) {
+  const em = cleanEmail_(email);
+  if (!em) return {error: 'domain', message: 'Use your @' + ALLOWED_DOMAIN + ' email.'};
+  const cache = CacheService.getScriptCache();
+  const tries = Number(cache.get('otpn:' + em) || 0);
+  if (tries >= 5) return {error: 'limit', message: 'Too many codes requested. Try again in 15 minutes.'};
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  cache.put('otp:' + em, code, 600);
+  cache.put('otpn:' + em, String(tries + 1), 900);
+  MailApp.sendEmail({
+    to: em, name: 'Health Dashboard',
+    subject: 'Your Health Dashboard login code: ' + code,
+    htmlBody: '<div style="font-family:Arial,sans-serif;color:#333846"><p>Your login code for the Health Dashboard is</p>' +
+      '<p style="font-size:28px;font-weight:700;letter-spacing:6px;color:#F34653">' + code + '</p>' +
+      '<p style="color:#6F727C;font-size:12px">It expires in 10 minutes. If you did not try to log in, ignore this mail.</p></div>',
+  });
+  return {ok: true};
+}
+
+function verifyOtp_(email, code) {
+  const em = cleanEmail_(email);
+  if (!em) return {error: 'domain', message: 'Use your @' + ALLOWED_DOMAIN + ' email.'};
+  const cache = CacheService.getScriptCache();
+  const want = cache.get('otp:' + em);
+  if (!want || String(code || '').trim() !== want) return {error: 'code', message: 'That code is wrong or has expired.'};
+  cache.remove('otp:' + em);
+  const token = makeToken_(em);
+  const u = whoAmI_(token);
+  return Object.assign({ok: true, token}, u);
+}
+
+function secret_() {
+  const props = PropertiesService.getScriptProperties();
+  let s = props.getProperty('AUTH_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('AUTH_SECRET', s); }
+  return s;
+}
+
+function sign_(text) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(text, secret_())).replace(/=+$/, '');
+}
+
+function makeToken_(em) {
+  const exp = Date.now() + TOKEN_DAYS * 86400000;
+  const payload = Utilities.base64EncodeWebSafe(em + '|' + exp).replace(/=+$/, '');
+  return payload + '.' + sign_(payload);
+}
+
+function whoAmI_(token) {
+  if (!token || String(token).indexOf('.') < 0) return null;
+  const [payload, sig] = String(token).split('.');
+  if (sign_(payload) !== sig) return null;
+  let raw;
+  try { raw = Utilities.newBlob(Utilities.base64DecodeWebSafe(payload + '==='.slice((payload.length + 3) % 4))).getDataAsString(); } catch (e) { return null; }
+  const [em, exp] = raw.split('|');
+  if (!em || Number(exp) < Date.now()) return null;
+  const acl = accessList_();
+  const row = acl[em];
+  return {email: em, allowed: !!(row && row.active), role: row ? row.role : '', requested: pendingRequest_(em)};
+}
+
+function accessList_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('acl');
+  if (hit) return JSON.parse(hit);
+  const v = SpreadsheetApp.getActive().getSheetByName('Access').getRange('A2:C200').getValues();
+  const acl = {};
+  v.forEach((r) => { const em = String(r[0]).trim().toLowerCase(); if (em) acl[em] = {role: String(r[1] || 'Viewer').trim(), active: String(r[2] || 'Y').trim().toUpperCase() !== 'N'}; });
+  cache.put('acl', JSON.stringify(acl), 60);
+  return acl;
+}
+
+function pendingRequest_(em) {
+  const sh = SpreadsheetApp.getActive().getSheetByName('Access Requests');
+  if (sh.getLastRow() < 2) return false;
+  return sh.getRange(2, 2, sh.getLastRow() - 1, 2).getValues().some((r) => String(r[0]).toLowerCase() === em && String(r[1]) === 'Pending');
+}
+
+function requestAccess_(token, reason) {
+  const u = whoAmI_(token);
+  if (!u) return {error: 'unauthorized'};
+  if (u.allowed) return {ok: true, allowed: true};
+  if (u.requested) return {ok: true, requested: true};
+  const sh = SpreadsheetApp.getActive().getSheetByName('Access Requests');
+  sh.appendRow([new Date(), u.email, 'Pending', String(reason || '').slice(0, 300), '']);
+  const sheetUrl = SpreadsheetApp.getActive().getUrl() + '#gid=' + sh.getSheetId();
+  MailApp.sendEmail({
+    to: ADMIN_EMAIL, name: 'Health Dashboard',
+    subject: 'Health Dashboard: access request from ' + u.email,
+    htmlBody: '<div style="font-family:Arial,sans-serif;color:#333846"><p><b>' + u.email + '</b> has asked for access to the Health Dashboard.</p>' +
+      (reason ? '<p>Reason: ' + String(reason).slice(0, 300) + '</p>' : '') +
+      '<p>To approve, add the email to the <b>Access</b> tab (Active = Y) and mark the request Approved. <a href="' + sheetUrl + '">Open the requests</a>.</p></div>',
+  });
+  return {ok: true, requested: true};
 }
 
 function buildFeed_() {

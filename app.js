@@ -64,35 +64,24 @@
   async function load(force) {
     const err = document.getElementById('err');
     if (!window.FEED_URL || /PASTE_/.test(window.FEED_URL)) { err.hidden = false; err.textContent = 'Feed URL not set: add the Apps Script /exec URL in config.js.'; document.getElementById('updated').textContent = ''; return; }
+    HDAuth.busy(true, force ? 'Refreshing data…' : 'Updating numbers…');
     try {
-      let data;
-      try {
-        const res = await fetch(feedUrl(force), {cache: 'no-store', redirect: 'follow'});
-        if (!res.ok) throw new Error(`Feed returned ${res.status}`);
-        data = await res.json();
-      } catch (first) {
-        console.warn('fetch failed, trying JSONP', first);
-        data = await jsonp(feedUrl(force));
-      }
-      if (!data || !data.current) throw new Error('the feed answered but had no numbers. Run testFeed in Apps Script to see the error.');
-      if (data.current && data.current.q_nop2_rms === undefined) {
-        // older script version: count qualified RMs from the RM view instead
-        try {
-          const rmUrl = `${window.FEED_URL}?view=rm&t=${Date.now()}`;
-          let rm;
-          try { const r = await fetch(rmUrl, {cache: 'no-store'}); rm = await r.json(); } catch (e2) { rm = await jsonp(rmUrl); }
-          data.current.q_nop2_rms = rm && rm.nop2 ? rm.nop2.filter((x) => x.payout > 0).length : null;
-        } catch (e3) { data.current.q_nop2_rms = null; }
+      const params = {token: HDAuth.token()}; if (force) params.nocache = 1;
+      const data = await HDAuth.call(params);
+      if (HDAuth.handle(data)) return;
+      if (!data || !data.current) throw new Error((data && data.message) || 'the feed answered but had no numbers. Run testFeed in Apps Script to see the error.');
+      if (data.current.q_nop2_rms === undefined) {
+        try { const rm = await HDAuth.call({view: 'rm', token: HDAuth.token()}); data.current.q_nop2_rms = rm && rm.nop2 ? rm.nop2.filter((x) => x.payout > 0).length : null; }
+        catch (e3) { data.current.q_nop2_rms = null; }
       }
       render(data);
       err.hidden = true;
     } catch (e) {
       err.hidden = false; err.textContent = `Couldn't load numbers: ${e.message}`;
       document.getElementById('updated').textContent = '';
-    }
+    } finally { HDAuth.busy(false); }
   }
   const btn = document.getElementById('refresh');
   if (btn) btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Refreshing…'; await load(true); btn.disabled = false; btn.textContent = '↻ Refresh data'; };
-  load();
-  setInterval(() => load(), 5 * 60 * 1000);
+  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(() => load(), 5 * 60 * 1000); });
 })();

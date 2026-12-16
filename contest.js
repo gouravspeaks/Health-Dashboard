@@ -132,15 +132,17 @@
 
   async function load(force) {
     const err = document.getElementById('err');
-    const url = `${window.FEED_URL}?view=detail${force ? '&nocache=1' : ''}&t=${Date.now()}`;
+    HDAuth.busy(true, force ? 'Refreshing data…' : 'Loading contest details…');
     try {
-      let d;
-      try { const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) throw new Error(r.status); d = await r.json(); } catch (e) { d = await jsonp(url); }
-      if (!d || !('rm_nop2' in d)) throw new Error('the feed has no contest details yet. Update Code.gs in Apps Script and deploy a new version.');
+      const params = {view: 'detail', token: HDAuth.token()}; if (force) params.nocache = 1;
+      const d = await HDAuth.call(params);
+      if (HDAuth.handle(d)) return;
+      if (!d || !('rm_nop2' in d)) throw new Error((d && d.message) || 'the feed has no contest details yet. Update Code.gs in Apps Script and deploy a new version.');
       render(d); err.hidden = true;
     } catch (e) { err.hidden = false; err.textContent = `Couldn't load contest details: ${e.message}`; document.getElementById('updated').textContent = ''; }
+    finally { HDAuth.busy(false); }
   }
   const btn = document.getElementById('refresh');
   btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Refreshing…'; await load(true); btn.disabled = false; btn.textContent = '↻ Refresh data'; };
-  load();
+  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(() => load(), 5 * 60 * 1000); });
 })();
