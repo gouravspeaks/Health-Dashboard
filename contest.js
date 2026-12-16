@@ -12,32 +12,29 @@
     booster: {
       title: '4% Booster Contest', who: 'Partner', tagline: 'Health Partner Contest · 4% extra over grid · 10–31 Dec 2026', poster: 'img/booster_full.jpg',
       rules: ['4% extra over the payout grid, on top of base payout and VLI.', 'New (fresh) business only: Port, PA and Renewal are excluded.', 'Multi-year policies: only first-year premium counts.', 'Booking period 10–31 Dec 2026; a partner qualifies with at least one fresh policy booked.', 'Where the grid pays 0%, no 4% is paid.', 'For selected partners only (28,684 on the list). Payout after FLP.'],
-      kpis: (d) => (d.booster ? d.booster.summary : []).map(([l, v]) => [l, v]),
-      tables: (d) => d.booster ? [
-        {title: 'Priority partners · Dec\'26 Fresh + Port business', raw: d.booster.priority},
-        {title: 'By insurer · qualified partners, 10–31 Dec', raw: d.booster.insurers},
-      ] : [],
+      kpis: (d) => (d.booster ? d.booster.summary : []).filter(([l]) => !/contest list/i.test(l)).map(([l, v]) => [l.replace(/\s*\(.*\)$/, ''), v]),
+      tables: (d) => d.booster ? [{title: 'Qualified partners\' business by insurer · 10–31 Dec', raw: d.booster.insurers}] : [],
     },
     vli: {
       title: 'December VLIs', who: 'Partner', tagline: 'Volume-linked incentive on December fresh premium · 3% to 15%', poster: null,
       rules: ['Slab is set by each partner\'s total fresh (non-PA) first-year net premium booked 1–31 Dec 2026.', 'Only policies where the grid rate is above 0% count.', 'VLI is paid at the slab rate on that fresh premium, over and above base payout.', 'Slabs: ₹25K 3%, ₹50K 5%, ₹1L 7%, ₹1.5L 8%, ₹2L 10%, ₹2.5L 12%, ₹3L+ 15%.'],
-      kpis: (d) => { const r = (d.vli || []).filter((x) => x.rate > 0); return [['Partners qualified', int(sum(r, 'partners'))], ['VLI premium (qualified)', inr(sum(r, 'premium'))], ['VLI amount', inr(sum(r, 'amount'))], ['Partners below ₹25K', int(sum((d.vli || []).filter((x) => !x.rate), 'partners'))]]; },
-      tables: (d) => [{title: 'Partners by VLI slab', cols: [['rate', 'VLI slab', (v) => (v ? `${v}%` : 'Below ₹25K'), 'l'], ['partners', 'Partners', int], ['premium', 'Dec fresh premium', inr], ['amount', 'VLI amount', inr, 'pos']], rows: d.vli || [], total: true}],
+      kpis: (d) => { const r = (d.vli || []).filter((x) => x.rate > 0); return [['Partners qualified', int(sum(r, 'partners'))], ['Their Dec fresh premium', inr(sum(r, 'premium'))], ['VLI amount', inr(sum(r, 'amount'))]]; },
+      tables: (d) => [{title: 'Qualified partners by VLI slab', cols: [['rate', 'VLI slab', (v) => `${v}%`, 'l'], ['partners', 'Partners', int], ['premium', 'Dec fresh premium', inr], ['amount', 'VLI amount', inr, 'pos']], rows: (d.vli || []).filter((x) => x.rate > 0), total: true}],
     },
     dubai: {
       title: '4 Mahine mein Dubai', who: 'Partner', tagline: 'D+JFM partner contest · payment 1 Dec\'26–31 Mar\'27 · booking till 10 Apr\'27', poster: 'img/dubai_full.jpg',
       rules: ['Over and above the existing VLI.', 'New premium carries 100% weightage and Port premium 50% for slab calculation.', 'New SI ≥ ₹10L and Port SI ≥ ₹15L only. Renewal, PA, PSU and cancelled policies are excluded.', 'Multi-year: full premium for Niva, Star, Magma, Care, HDFC, Aditya Birla, Bajaj, SBI and Cigna; first-year premium for others.', 'Slabs are cumulative over the 4 months; one reward per partner, for the highest slab reached.', 'Loyalty bonus: active (≥ ₹30K actual premium) in 4 months ₹10,000, 3 months ₹5,000, 2 months ₹2,000.'],
-      kpis: (d) => { const x = d.dubai || {slabs: []}; const won = x.slabs.filter((s) => s.offer !== 'No slab yet'); return [['Partners in tracker', int(x.partners)], ['Partners on a slab', int(sum(won, 'partners'))], ['Slab cash so far', inr(sum(won, 'cash'))], ['Loyalty bonus so far', inr(x.loyalty)]]; },
+      kpis: (d) => { const x = d.dubai || {slabs: []}; const won = x.slabs.filter((s) => s.offer !== 'No slab yet'); return [['Partners qualified', int(sum(won, 'partners'))], ['Slab cash so far', inr(sum(won, 'cash'))], ['RMs with a qualifier', int((d.rm_dubai || []).filter((r) => r.slab_partners > 0).length)]]; },
       tables: (d) => [
-        {title: 'Partners by slab reached', cols: [['offer', 'Slab offer', null, 'l'], ['slab_l', 'Slab (₹ L)', (v) => (v ? `${v} L` : '—')], ['partners', 'Partners', int], ['cash', 'Slab cash', inr, 'pos']], rows: (d.dubai || {slabs: []}).slabs, total: true},
-        {title: 'RM-wise', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['partners', 'Partners', int], ['active_partners', 'Active', int], ['eligible_policies', 'Eligible policies', int], ['prem_basis_l', 'Premium basis', L], ['slab_partners', 'Slab partners', int, 'pos'], ['slab_cash', 'Slab cash', inr, 'pos']], rows: d.rm_dubai || [], total: true, sort: ['prem_basis_l', -1], search: true},
+        {title: 'Qualified partners by slab', cols: [['offer', 'Slab offer', null, 'l'], ['slab_l', 'Slab (₹ L)', (v) => `${v} L`], ['partners', 'Partners', int], ['cash', 'Slab cash', inr, 'pos']], rows: (d.dubai || {slabs: []}).slabs.filter((x) => x.offer !== 'No slab yet'), total: true},
+        {title: 'RMs of qualified partners', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['slab_partners', 'Qualified partners', int, 'pos'], ['slab_cash', 'Slab cash', inr, 'pos']], rows: (d.rm_dubai || []).filter((r) => r.slab_partners > 0), total: true, sort: ['slab_cash', -1], search: true},
       ],
     },
     nop2: {
       title: '2nd NOP · RM Health Contest', who: 'RM', tagline: 'Partner Jodo, Reward Pao · Har Active Partner Par Pakka Inaam!', poster: 'img/rm_full.jpg',
       rules: ['Only Health Retail, New and Port (fresh) policies count.', 'A partner counts as activated with ₹30,000 or more business in the month.', '2 activated partners in the month: ₹500. 3 or more: ₹1,000.', 'Payment 1–31 Dec 2026; booking 1 Dec 2026 – 10 Jan 2027.', 'Agency RMs only (East & Central, RON, West, South, North).', 'Reward paid in the incentive cycle after removing cancelled policies.'],
-      kpis: (d) => { const r = d.rm_nop2 || []; const q = r.filter((x) => x.payout > 0); return [['RMs in contest', int(r.length)], ['RMs qualified', int(q.length)], ['RMs at ₹1,000', int(q.filter((x) => x.payout >= 1000).length)], ['Total RM payout', inr(sum(q, 'payout'))]]; },
-      tables: (d) => [{title: 'RM-wise', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['zh', 'ZH', null, 'l'], ['fresh_partners', 'Fresh partners', int], ['nops', 'NOPs', int], ['premium_l', 'Premium', L], ['eligible_partners', 'Activated partners', int, 'pos'], ['payout', 'RM payout', inr, 'pos']], rows: d.rm_nop2 || [], total: true, sort: ['eligible_partners', -1], search: true}],
+      kpis: (d) => { const q = (d.rm_nop2 || []).filter((x) => x.payout > 0); return [['RMs qualified', int(q.length)], ['RMs at ₹1,000', int(q.filter((x) => x.payout >= 1000).length)], ['RMs at ₹500', int(q.filter((x) => x.payout > 0 && x.payout < 1000).length)], ['Total RM payout', inr(sum(q, 'payout'))]]; },
+      tables: (d) => [{title: 'Qualified RMs', cols: [['rm_name', 'RM', null, 'l'], ['rm_id', 'RM ID', null, 'l'], ['zh', 'ZH', null, 'l'], ['eligible_partners', 'Activated partners', int, 'pos'], ['payout', 'RM payout', inr, 'pos']], rows: (d.rm_nop2 || []).filter((x) => x.payout > 0), total: true, sort: ['payout', -1], search: true}],
     },
   };
   const cfg = CFG[C] || CFG.booster;

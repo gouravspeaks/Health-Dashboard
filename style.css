@@ -66,3 +66,16 @@ a.card:focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px;
 .refresh { font: 600 12px Poppins, sans-serif; background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
 .refresh:hover { background: #E0323F; }
 .refresh:disabled { opacity: .6; cursor: wait; }
+/* responsive fixes */
+.t-booster .banner img { object-fit: contain; }
+@media (max-width: 640px) {
+  .divider { display: none; }
+  .brand { gap: 8px; }
+  .top h1 { font-size: 20px; width: 100%; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .card { padding: 12px 14px; }
+  .num { font-size: 22px; }
+  .contest { grid-column: span 2; padding: 0; }
+  .contest .banner { height: 96px; }
+  .charts { grid-template-columns: 1fr; }
+}

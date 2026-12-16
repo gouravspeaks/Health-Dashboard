@@ -16,3 +16,15 @@
 .tblock { margin-top: 26px; }
 .tblock .tw { margin-top: 4px; }
 th.nosort { cursor: default; }
+.layout > * { min-width: 0; }
+.content .grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+@media (max-width: 900px) {
+  .poster { order: 2; max-width: 420px; width: 100%; margin: 0 auto; }
+  .content { order: 1; }
+}
+@media (max-width: 640px) {
+  .content .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .brand .who { margin-left: 0; }
+  #q { min-width: 0; width: 100%; }
+  th, td { padding: 8px 10px; font-size: 12px; }
+}
