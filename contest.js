@@ -14,6 +14,19 @@
       rules: ['4% extra over the payout grid, on top of base payout and VLI.', 'New (fresh) business only: Port, PA and Renewal are excluded.', 'Multi-year policies: only first-year premium counts.', 'Booking period 10–31 Dec 2026; a partner qualifies with at least one fresh policy booked.', 'Where the grid pays 0%, no 4% is paid.', 'For selected partners only (28,684 on the list). Payout after FLP.'],
       kpis: (d) => (d.booster ? d.booster.summary : []).filter(([l]) => !/contest list/i.test(l)).map(([l, v]) => [l.replace(/\s*\(.*\)$/, ''), v]),
       tables: (d) => d.booster ? [
+        (() => {
+          const BASE = {P0: 429, P1: 576, P2: 267, P3: 27412};
+          (d.booster.priority || []).slice(1).forEach((r) => { if (/^P\d$/.test(r[0])) BASE[r[0]] = +String(r[1]).replace(/[^0-9]/g, '') || BASE[r[0]]; });
+          const parts = d.booster.partners || [];
+          const rows = Object.keys(BASE).map((p) => {
+            const q = parts.filter((x) => x.priority === p);
+            return {priority: p, base: BASE[p], qualified: q.length, rate: BASE[p] ? q.length / BASE[p] : 0, nop: sum(q, 'nop'), premium: sum(q, 'premium')};
+          });
+          const pct = (v) => { const x = (v || 0) * 100; return `${x > 0 && x < 0.1 ? x.toFixed(3) : x.toFixed(2)}%`; };
+          return {title: 'Qualifiers by priority base', total: true, totalOverride: {rate: (r) => pct(sum(r, 'qualified') / (sum(r, 'base') || 1))},
+            cols: [['priority', 'Priority', null, 'l'], ['base', 'Partners (base)', int], ['qualified', 'Qualified', int, 'pos'], ['rate', 'Qualification rate', pct], ['nop', 'NOP', int], ['premium', 'Net premium', inr]],
+            rows};
+        })(),
         {title: 'Qualified partners', placeholder: 'Search partner, priority or insurer', search: true, total: true, sort: ['premium', -1],
           cols: [['partner', 'Partner', null, 'l'], ['priority', 'Priority', null, 'l'], ['nop', 'NOP', int], ['multi_year', 'Multi-year NOP', int], ['premium', 'Net premium', inr], ['first_year', '1st-year premium', inr], ['extra', 'Extra 4%', inr, 'pos'], ['total_payout', 'Total payout', inr], ['insurers', 'Insurers', null, 'l wrap']],
           rows: d.booster.partners || []},
@@ -92,7 +105,7 @@
       if (!rows.length) { const tr = el('tr'); const td = el('td', 'l', 'No rows yet.'); td.colSpan = spec.cols.length; tr.append(td); tb.append(tr); }
       rows.forEach((r) => { const tr = el('tr'); spec.cols.forEach(([f, , fmt, cls]) => tr.append(el('td', cls || '', fmt ? fmt(r[f]) : (r[f] || '—')))); tb.append(tr); });
       t.append(th, tb);
-      if (spec.total) { const tf = el('tfoot'), fr = el('tr'); spec.cols.forEach(([f, , fmt, cls], i) => fr.append(el('td', i === 0 ? 'l' : '', i === 0 ? 'Total' : (fmt && !(cls || '').includes('l') && !/rate|slab_l|rm_id|months_active/.test(f) ? fmt(sum(rows, f)) : '')))); tf.append(fr); t.append(tf); }
+      if (spec.total) { const tf = el('tfoot'), fr = el('tr'); spec.cols.forEach(([f, , fmt, cls], i) => fr.append(el('td', i === 0 ? 'l' : '', i === 0 ? 'Total' : spec.totalOverride && spec.totalOverride[f] ? spec.totalOverride[f](rows) : (fmt && !(cls || '').includes('l') && !/rate|slab_l|rm_id|months_active/.test(f) ? fmt(sum(rows, f)) : '')))); tf.append(fr); t.append(tf); }
     }
     draw();
     return box;
