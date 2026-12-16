@@ -27,18 +27,35 @@
   }
 
   // ---------- loader ----------
-  let bar, pill, busyN = 0;
+  const LINES = [
+    'Crunching numbers…', 'Noodling on the data…', 'Counting every policy…', 'Adding up the premiums…',
+    'Waking up the spreadsheets…', 'Lining up the partners…', 'Polishing the decimals…', 'Checking who qualified…',
+    'Tallying NOPs…', 'Doing the lakh-to-crore maths…', 'Asking the grid nicely…', 'Brewing fresh numbers…',
+    'Sorting the champions…', 'Dusting off the dashboards…', 'Almost there, chai break over…', 'Reconciling the payouts…',
+    'Matching RMs to partners…', 'Squeezing the last rupee…', 'Pulling the latest bookings…', 'Hold tight, numbers incoming…',
+  ];
+  let bar, load, busyN = 0, ticker = null, shownAt = 0;
   function ensureLoader() {
     if (bar) return;
     bar = document.createElement('div'); bar.className = 'hd-bar';
-    pill = document.createElement('div'); pill.className = 'hd-pill'; pill.innerHTML = '<span class="hd-spin"></span><span class="t">Refreshing data…</span>';
-    document.body.append(bar, pill);
+    load = document.createElement('div'); load.className = 'hd-load'; load.setAttribute('role', 'status'); load.setAttribute('aria-live', 'polite');
+    load.innerHTML = '<div class="hd-load-card"><div class="hd-orbit"><span></span><span></span><span></span></div><div class="hd-load-t"></div><div class="hd-load-s"></div></div>';
+    document.body.append(bar, load);
+  }
+  function setLine() {
+    const t = load.querySelector('.hd-load-t');
+    t.classList.remove('in'); void t.offsetWidth;
+    t.textContent = LINES[Math.floor(Math.random() * LINES.length)]; t.classList.add('in');
   }
   function busy(on, label) {
     ensureLoader();
     busyN = Math.max(0, busyN + (on ? 1 : -1));
-    if (label) pill.querySelector('.t').textContent = label;
-    bar.classList.toggle('on', busyN > 0); pill.classList.toggle('on', busyN > 0);
+    const active = busyN > 0;
+    if (on && label) load.querySelector('.hd-load-s').textContent = label;
+    if (active && !ticker) { shownAt = Date.now(); setLine(); ticker = setInterval(setLine, 1600); }
+    const hide = () => { bar.classList.remove('on'); load.classList.remove('on'); document.body.classList.remove('hd-loading'); clearInterval(ticker); ticker = null; };
+    if (active) { bar.classList.add('on'); load.classList.add('on'); document.body.classList.add('hd-loading'); }
+    else { const wait = Math.max(0, 700 - (Date.now() - shownAt)); setTimeout(() => { if (busyN === 0) hide(); }, wait); }
   }
 
   // ---------- modal ----------
