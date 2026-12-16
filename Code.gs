@@ -58,7 +58,8 @@ function buildFeed_() {
     return {qualified: q ? num(q[1]) : null, vli, ret_fp: ret(/^Fresh \+ Port$/), ret_overall: ret(/^Overall \(/)};
   }) || {};
   const dubai = safe(() => SpreadsheetApp.openById(SRC.dubai).getSheetByName('Partner Tracker').getRange('K5:K3000').getValues().filter((r) => Number(r[0]) > 0).length);
-  const nop2 = safe(() => SpreadsheetApp.openById(SRC.nop2).getSheetByName('Summary').getRange('F3:F5000').getValues().filter((r) => Number(r[0]) === 1).length);
+  // 2nd NOP is an RM contest: count RMs with a payout (Rs 500 / Rs 1,000) in the RM table (Summary G:K, column J)
+  const nop2 = safe(() => SpreadsheetApp.openById(SRC.nop2).getSheetByName('Summary').getRange('J3:J5000').getValues().filter((r) => num(r[0]) > 0).length);
 
   // Retention cells may be text like "10.6%" or a fraction like 0.106
   const pct = (v) => (v == null ? null : v > 1 ? v / 100 : v);
@@ -68,7 +69,7 @@ function buildFeed_() {
     monthly,
     current: Object.assign({}, monthly[monthly.length - 1] || {}, {
       shikhar_list: sk[0], shikhar_active: sk[1], shikhar_nop: sk[2], shikhar_premium: sk[3],
-      q_booster: booster.qualified ?? null, q_vli: booster.vli ?? null, q_dubai: dubai, q_nop2: nop2,
+      q_booster: booster.qualified ?? null, q_vli: booster.vli ?? null, q_dubai: dubai, q_nop2_rms: nop2,
       ret_fp: pct(booster.ret_fp), ret_overall: pct(booster.ret_overall),
     }),
   };

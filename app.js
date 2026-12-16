@@ -73,6 +73,15 @@
         data = await jsonp(window.FEED_URL);
       }
       if (!data || !data.current) throw new Error('the feed answered but had no numbers. Run testFeed in Apps Script to see the error.');
+      if (data.current && data.current.q_nop2_rms === undefined) {
+        // older script version: count qualified RMs from the RM view instead
+        try {
+          const rmUrl = `${window.FEED_URL}?view=rm&t=${Date.now()}`;
+          let rm;
+          try { const r = await fetch(rmUrl, {cache: 'no-store'}); rm = await r.json(); } catch (e2) { rm = await jsonp(rmUrl); }
+          data.current.q_nop2_rms = rm && rm.nop2 ? rm.nop2.filter((x) => x.payout > 0).length : null;
+        } catch (e3) { data.current.q_nop2_rms = null; }
+      }
       render(data);
       err.hidden = true;
     } catch (e) {

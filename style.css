@@ -40,3 +40,8 @@ h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; backgrou
 .chart .box { position: relative; height: 200px; }
 .err { background: var(--primary-08); color: var(--primary-03); border: 1px solid #FBC7CB; border-radius: 8px; padding: 10px 14px; margin-top: 16px; font-size: 13px; }
 footer { text-align: center; font-size: 11px; color: var(--disabled); padding: 0 0 24px; }
+.contest .ctop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.who { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.who-p { background: var(--primary-08); color: var(--primary-03); border: 1px solid #FBC7CB; }
+.who-r { background: var(--secondary-08); color: var(--secondary-02); border: 1px solid #B2D9FF; }
+.theme { font-size: 12px; font-weight: 500; color: var(--caution); }
