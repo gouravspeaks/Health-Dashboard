@@ -139,11 +139,11 @@
       const d = await HDAuth.call(params);
       if (HDAuth.handle(d)) return;
       if (!d || !('rm_nop2' in d)) throw new Error((d && d.message) || 'the feed has no contest details yet. Update Code.gs in Apps Script and deploy a new version.');
-      render(d); err.hidden = true;
+      render(d); HDAuth.stale(d); err.hidden = true;
     } catch (e) { err.hidden = false; err.textContent = `Couldn't load contest details: ${e.message}`; document.getElementById('updated').textContent = ''; }
     finally { HDAuth.busy(false); }
   }
   const btn = document.getElementById('refresh');
   btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Refreshing…'; await load(true); btn.disabled = false; btn.textContent = '↻ Refresh data'; };
-  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(() => load(), 5 * 60 * 1000); });
+  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(() => { if (HDAuth.signedIn()) load(); }, 5 * 60 * 1000); });
 })();

@@ -42,10 +42,11 @@ function doGet(e) {
 
     const view = p.view === 'rm' ? 'rm' : p.view === 'detail' ? 'detail' : 'feed';
     const cache = CacheService.getScriptCache();
-    let body = p.nocache ? null : cache.get(view);
+    let body = p.nocache ? null : cacheGet_(cache, view);
     if (!body) {
-      body = JSON.stringify(view === 'rm' ? buildRmFeed_() : view === 'detail' ? buildDetailFeed_() : buildFeed_());
-      try { cache.put(view, body, CACHE_SECONDS); } catch (err) {}
+      const built = view === 'rm' ? buildRmFeed_() : view === 'detail' ? buildDetailFeed_() : buildFeed_();
+      body = JSON.stringify(lastGood_(view, built));
+      cachePut_(cache, view, body);
     }
     if (view === 'rm' && p.rm) {
       const o = JSON.parse(body), id = String(p.rm).trim();
@@ -56,6 +57,62 @@ function doGet(e) {
   } catch (err) {
     return out_({error: 'server', message: String(err && err.message || err)}, cb);
   }
+}
+
+/* ---------------- Cache (chunked, CacheService caps each value at 100 KB) ---------------- */
+
+function cachePut_(cache, key, body) {
+  try {
+    const size = 90000, parts = {}, n = Math.ceil(body.length / size);
+    for (let i = 0; i < n; i++) parts[key + '_' + i] = body.slice(i * size, (i + 1) * size);
+    parts[key + '_n'] = String(n);
+    cache.putAll(parts, CACHE_SECONDS);
+  } catch (err) {}
+}
+
+function cacheGet_(cache, key) {
+  try {
+    const n = Number(cache.get(key + '_n') || 0); if (!n) return null;
+    const keys = []; for (let i = 0; i < n; i++) keys.push(key + '_' + i);
+    const got = cache.getAll(keys); let out = '';
+    for (const k of keys) { if (got[k] == null) return null; out += got[k]; }
+    return out;
+  } catch (err) { return null; }
+}
+
+/* ---------------- Last good numbers (when the Live sheet goes dark) ---------------- */
+
+/** The Live sheet's Booking tab sometimes empties while it refreshes. Then the feed serves the last good copy, marked stale. */
+function sourceHealthy_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName('Data');
+  const n = sh.getRange('A2:A').getValues().filter((r) => r[0] !== '' && r[0] != null).length;
+  return n >= 1000;
+}
+
+function lastGood_(view, built) {
+  const props = PropertiesService.getScriptProperties();
+  const key = 'LASTGOOD_' + view;
+  if (sourceHealthy_()) {
+    try {
+      const txt = JSON.stringify(built);
+      let id = props.getProperty(key);
+      let file = null;
+      try { file = id ? DriveApp.getFileById(id) : null; } catch (e) { file = null; }
+      if (file && !file.isTrashed()) file.setContent(txt);
+      else { file = DriveApp.createFile('Health Dashboard cache - ' + view + '.json', txt, 'application/json'); props.setProperty(key, file.getId()); }
+    } catch (e) {}
+    return built;
+  }
+  try {
+    const id = props.getProperty(key);
+    if (id) {
+      const saved = JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString());
+      saved.stale = true; saved.stale_reason = 'The Live sheet is refreshing. Showing the last good numbers.';
+      return saved;
+    }
+  } catch (e) {}
+  built.stale = true; built.stale_reason = 'The Live sheet is refreshing and no saved copy exists yet.';
+  return built;
 }
 
 /* ---------------- Login (email one-time code) ---------------- */
@@ -91,7 +148,14 @@ function verifyOtp_(email, code) {
   if (!em) return {error: 'domain', message: 'Use your @' + ALLOWED_DOMAIN + ' email.'};
   const cache = CacheService.getScriptCache();
   const want = cache.get('otp:' + em);
-  if (!want || String(code || '').trim() !== want) return {error: 'code', message: 'That code is wrong or has expired.'};
+  if (!want) return {error: 'code', message: 'That code has expired. Request a new one.'};
+  if (String(code || '').trim() !== want) {
+    const bad = Number(cache.get('otpbad:' + em) || 0) + 1;
+    if (bad >= 5) { cache.remove('otp:' + em); cache.remove('otpbad:' + em); return {error: 'code', message: 'Too many wrong tries. Request a new code.'}; }
+    cache.put('otpbad:' + em, String(bad), 600);
+    return {error: 'code', message: `That code is wrong. ${5 - bad} tries left.`};
+  }
+  cache.remove('otpbad:' + em);
   cache.remove('otp:' + em);
   const token = makeToken_(em);
   const u = whoAmI_(token);
@@ -188,7 +252,7 @@ function buildFeed_() {
   }) || {};
   const dubai = safe(() => SpreadsheetApp.openById(SRC.dubai).getSheetByName('Partner Tracker').getRange('K5:K3000').getValues().filter((r) => Number(r[0]) > 0).length);
   // 2nd NOP is an RM contest: count RMs with a payout (Rs 500 / Rs 1,000) in the RM table (Summary G:K, column J)
-  const nop2 = safe(() => SpreadsheetApp.openById(SRC.nop2).getSheetByName('Summary').getRange('J3:J5000').getValues().filter((r) => num(r[0]) > 0).length);
+  const nop2 = safe(() => { const seen = {}; return SpreadsheetApp.openById(SRC.nop2).getSheetByName('Summary').getRange('G3:J5000').getValues().filter((r) => { const id = String(r[0]).trim(); if (!id || seen[id]) return false; seen[id] = 1; return num(r[3]) > 0; }).length; });
 
   // Retention cells may be text like "10.6%" or a fraction like 0.106
   const pct = (v) => (v == null ? null : v > 1 ? v / 100 : v);
@@ -248,7 +312,8 @@ function buildRmFeed_() {
     const o = parts[id] || (parts[id] = {partners: 0, nops: 0, premium_l: 0});
     o.partners += 1; o.nops += n(r[1]); o.premium_l += n(r[2]);
   });
-  const nop2 = sm.filter((r) => r[6]).map((r) => {
+  const seenRm = {};
+  const nop2 = sm.filter((r) => { const id = String(r[6]).trim(); if (!id || seenRm[id]) return false; seenRm[id] = 1; return true; }).map((r) => {
     const id = String(r[6]).trim(), x = parts[id] || {partners: 0, nops: 0, premium_l: 0};
     return {rm_id: id, rm_name: String(r[7]).trim(), zh: String(r[10]).trim(), fresh_partners: x.partners, nops: x.nops, premium_l: Math.round(x.premium_l * 100) / 100, eligible_partners: n(r[8]), payout: n(r[9])};
   }).sort((a, b) => b.eligible_partners - a.eligible_partners || b.premium_l - a.premium_l);

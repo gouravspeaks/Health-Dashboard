@@ -181,6 +181,7 @@
   let started = null;
   window.HDAuth = {
     token: () => store.get(),
+    signedIn: () => !!(me && me.allowed && store.get()) && !overlay,
     url, call, jsonp, busy,
     async ensure(onReady) {
       started = onReady;
@@ -188,6 +189,12 @@
       loadingModal();
       try { await refreshMe(); } catch (e) { close(); return route(onReady); }
       route(onReady);
+    },
+    stale(d) {
+      let b = document.getElementById('hd-stale');
+      if (!d || !d.stale) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('p'); b.id = 'hd-stale'; b.className = 'hd-stale'; const main = document.querySelector('main'); main && main.prepend(b); }
+      b.textContent = `⚠ ${d.stale_reason || 'Showing the last good numbers.'} Saved at ${new Date(d.updated).toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'})}.`;
     },
     // pages call this when the data feed answers with an error
     handle(d) {

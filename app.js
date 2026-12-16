@@ -75,6 +75,7 @@
         catch (e3) { data.current.q_nop2_rms = null; }
       }
       render(data);
+      HDAuth.stale(data);
       err.hidden = true;
     } catch (e) {
       err.hidden = false; err.textContent = `Couldn't load numbers: ${e.message}`;
@@ -83,5 +84,5 @@
   }
   const btn = document.getElementById('refresh');
   if (btn) btn.onclick = async () => { btn.disabled = true; btn.textContent = 'Refreshing…'; await load(true); btn.disabled = false; btn.textContent = '↻ Refresh data'; };
-  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(() => load(), 5 * 60 * 1000); });
+  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(() => { if (HDAuth.signedIn()) load(); }, 5 * 60 * 1000); });
 })();

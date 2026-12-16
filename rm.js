@@ -77,12 +77,12 @@
       if (!d || !d.dubai) throw new Error((d && d.message) || 'the feed has no RM view yet. Update Code.gs in Apps Script and deploy a new version.');
       state.data = d; err.hidden = true;
       document.getElementById('updated').textContent = `Updated ${new Date(d.updated).toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'})}${RM ? ` · RM ${RM}` : ''}`;
-      draw();
+      draw(); HDAuth.stale(d);
     } catch (e) { err.hidden = false; err.textContent = `Couldn't load RM view: ${e.message}`; }
     finally { HDAuth.busy(false); }
   }
 
   document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => { state.tab = b.dataset.tab; draw(); });
   document.getElementById('q').oninput = (e) => { state.q = e.target.value; draw(); };
-  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(load, 5 * 60 * 1000); });
+  HDAuth.ensure(() => { load(); if (!window.__hdTimer) window.__hdTimer = setInterval(() => { if (HDAuth.signedIn()) load(); }, 5 * 60 * 1000); });
 })();
